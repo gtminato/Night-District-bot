@@ -269,6 +269,9 @@
             enviarADiscord(usuario);
         }
 
+        // ==========================================
+        // ENVIAR A DISCORD GENERANDO EL COLLAGE (BASE64)
+        // ==========================================
         async function enviarADiscord(usuario) {
             const misFrutas = tradeState.yo.filter(f => f !== null);
             const susFrutas = tradeState.tu.filter(f => f !== null);
@@ -288,25 +291,89 @@
 
             const textoOfrece = misFrutas.map(f => `**${f.name}** (${formatearNumero(f.value)})`).join(', ');
             const textoBusca = susFrutas.map(f => `**${f.name}** (${formatearNumero(f.value)})`).join(', ');
-            const imgPrincipal = susFrutas[0]?.image || misFrutas[0]?.image;
-
-            const datos = {
-                usuario: usuario,
-                embed: {
-                    title: `Tradeo de ${usuario}`,
-                    color: color,
-                    fields: [
-                        { name: "-> Ofrece", value: textoOfrece },
-                        { name: "-> Busca", value: textoBusca },
-                        { name: "Resultado", value: `${resultadoTexto} - Diferencia: ${porc.toFixed(1)}%` }
-                    ],
-                    footer: "Night District - Cálculo Automático"
-                },
-                imagen: imgPrincipal
-            };
 
             try {
-                alert("Publicando y buscando usuario...");
+                // 1. Generar el Collage usando Canvas
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                const size = 100; 
+                const padding = 15; 
+                const maxCols = 4;
+                
+                const filasYo = Math.max(1, Math.ceil(misFrutas.length / maxCols));
+                const filasTu = Math.max(1, Math.ceil(susFrutas.length / maxCols));
+                
+                const ancho = (maxCols * size) + (padding * (maxCols + 1));
+                const altoYo = filasYo * (size + padding) + padding;
+                const altoSep = 100;
+                const altoTu = filasTu * (size + padding) + padding;
+                
+                canvas.width = ancho;
+                canvas.height = altoYo + altoSep + altoTu;
+                
+                ctx.fillStyle = "#1e232d";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                const cargarImg = (url) => new Promise((res) => {
+                    if (!url) return res(null);
+                    const img = new Image(); img.crossOrigin = "Anonymous";
+                    img.onload = () => res(img); img.onerror = () => res(null); img.src = url;
+                });
+                
+                let cargas = [];
+                misFrutas.forEach(f => cargas.push(cargarImg(f.image)));
+                susFrutas.forEach(f => cargas.push(cargarImg(f.image)));
+                cargas.push(cargarImg(IMAGEN_SEPARADORA));
+                
+                const imgs = await Promise.all(cargas);
+                let idx = 0;
+                
+                // Dibujar YO
+                misFrutas.forEach((f, i) => {
+                    const img = imgs[idx++];
+                    if (img) {
+                        const col = i % maxCols; const fila = Math.floor(i / maxCols);
+                        ctx.drawImage(img, padding + col * (size + padding), padding + fila * (size + padding), size, size);
+                    }
+                });
+                
+                // Dibujar Separador
+                const imgSep = imgs[idx++];
+                if (imgSep) {
+                    const sepAncho = 150; const sepAlto = (imgSep.height / imgSep.width) * sepAncho;
+                    ctx.drawImage(imgSep, (canvas.width - sepAncho) / 2, altoYo + (altoSep - sepAlto) / 2, sepAncho, sepAlto);
+                }
+                
+                // Dibujar TU
+                susFrutas.forEach((f, i) => {
+                    const img = imgs[idx++];
+                    if (img) {
+                        const col = i % maxCols; const fila = Math.floor(i / maxCols);
+                        ctx.drawImage(img, padding + col * (size + padding), altoYo + altoSep + padding + fila * (size + padding), size, size);
+                    }
+                });
+                
+                const base64Image = canvas.toDataURL('image/png');
+
+                // 2. Enviar los datos al bot de Render
+                const datos = {
+                    usuario: usuario,
+                    embed: {
+                        title: `Tradeo de ${usuario}`,
+                        color: color,
+                        fields: [
+                            { name: "-> Ofrece", value: textoOfrece },
+                            { name: "-> Busca", value: textoBusca },
+                            { name: "Resultado", value: `${resultadoTexto} - Diferencia: ${porc.toFixed(1)}%` }
+                        ],
+                        footer: "Night District - Cálculo Automático"
+                    },
+                    imagen_collage: base64Image 
+                };
+
+                alert("Publicando en Discord y generando la imagen...");
+                
                 const respuesta = await fetch(`${RENDER_URL}/api/trade`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -314,17 +381,17 @@
                 });
 
                 if (respuesta.ok) {
-                    alert("¡Tradeo publicado en Discord con mención real!");
+                    alert("¡Tradeo publicado en Discord con las imágenes!");
                 } else {
-                    alert("Error del bot. Revisa que Render esté encendido.");
+                    alert("Error del bot. Revisa que Render esté encendido y no haya crasheado.");
                 }
             } catch (error) {
                 console.error(error);
-                alert("Error de conexión con el bot en Render.");
+                alert("Error de conexión o al procesar las imágenes (revisa que los links de las frutas funcionen).");
             }
         }
 
         actualizarInterfaz();
     </script>
 </body>
-</html>
+    </html>
