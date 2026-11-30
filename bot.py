@@ -10,8 +10,8 @@ from threading import Thread
 TOKEN = os.getenv("DISCORD_TOKEN") 
 API_URL = "https://gtminato.github.io/Night-District-bot/data.json"
 
-# ⚠️ CAMBIA ESTO POR EL ID DE TU CANAL DE TRADES (Activa modo desarrollador en Discord, clic derecho al canal > Copiar ID)
-ID_CANAL_TRADES = 123456789012345678 
+# ID DE TU CANAL YA CONFIGURADO
+ID_CANAL_TRADES = 1572099665162407966 
 
 FALLBACK_VALUES = {
     "Dragon East": {"value": 3000000000, "demand": "10/10", "beli": 15000000, "image": ""},
@@ -31,7 +31,6 @@ app = Flask('')
 def home():
     return "Bot activo"
 
-# RUTA PARA RECIBIR EL TRADEO DE LA PÁGINA WEB
 @app.route('/api/trade', methods=['POST'])
 def recibir_trade():
     data = request.json
@@ -43,15 +42,13 @@ def recibir_trade():
     if not canal:
         return jsonify({"error": "Canal no encontrado. Revisa el ID en el bot.py"}), 404
 
-    # Buscamos al usuario en el servidor de Discord (sin importar mayúsculas/minúsculas)
     miembro = discord.utils.find(lambda m: m.name.lower() == usuario_nombre.lower(), canal.guild.members)
     
     if miembro:
-        mencion = miembro.mention # Esto genera la mención morada real
+        mencion = miembro.mention
     else:
-        mencion = f"**{usuario_nombre}**" # Si no lo encuentra, lo deja como texto
+        mencion = f"**{usuario_nombre}**"
 
-    # Armamos el Embed que se verá en Discord
     embed = discord.Embed(title=embed_data['title'], color=embed_data['color'])
     for field in embed_data['fields']:
         embed.add_field(name=field['name'], value=field['value'], inline=False)
@@ -59,7 +56,6 @@ def recibir_trade():
         embed.set_image(url=imagen_url)
     embed.set_footer(text=embed_data['footer'])
 
-    # El bot manda el mensaje al canal de forma asíncrona
     import asyncio
     asyncio.run_coroutine_threadsafe(
         canal.send(content=f"¡Nuevo tradeo propuesto por {mencion}!", embed=embed),
