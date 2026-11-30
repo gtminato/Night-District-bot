@@ -3,17 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel de Admin - Night District</title>
+    <title>Admin - Night District</title>
     <style>
         body { background-color: #1e1f22; color: white; font-family: Arial, sans-serif; padding: 15px; margin: 0; }
         h2 { text-align: center; color: #5865F2; }
         
-        .tarjeta { background-color: #2b2d31; border-radius: 10px; padding: 15px; margin-bottom: 15px; border-left: 4px solid #5865F2; }
+        .buscador { width: 100%; padding: 12px; border-radius: 8px; border: none; background-color: #2b2d31; color: white; font-size: 16px; box-sizing: border-box; margin-bottom: 20px; }
+        
+        /* Cuadrícula de frutas */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-bottom: 20px;}
+        .card { background-color: #2b2d31; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; transition: 0.2s; border: 2px solid transparent; }
+        .card:hover { border: 2px solid #5865F2; }
+        .card img { width: 60px; height: 60px; object-fit: contain; }
+        .card h3 { margin: 5px 0 0 0; font-size: 12px; }
+        
+        /* Formulario de edición */
+        .tarjeta { background-color: #2b2d31; border-radius: 10px; padding: 15px; margin-top: 20px; border-left: 4px solid #5865F2; display: none; }
         .campo { display: flex; flex-direction: column; margin-bottom: 12px; }
         .campo label { font-size: 13px; color: #aaa; margin-bottom: 5px; font-weight: bold; }
         .campo input { padding: 12px; border-radius: 5px; border: none; background-color: #1e1f22; color: white; font-size: 14px; }
         
-        .btn-borrar { background: #da373c; color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 5px; font-size: 14px;}
+        /* Botones */
+        .btn-borrar { background: #da373c; color: white; border: none; padding: 12px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 14px;}
+        .btn-cancelar { background: #4e5058; color: white; border: none; padding: 12px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 14px;}
         .btn-add { background: #5865F2; color: white; border: none; padding: 15px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 16px; }
         .btn-save { background: #5865F2; color: white; border: none; padding: 15px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 16px; }
         .btn-logout { background: #da373c; color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 30px; font-size: 14px; }
@@ -32,10 +44,42 @@
 
     <div id="admin-screen" style="display: none;">
         <h2>Admin - Night District</h2>
-        <div id="contenedor-frutas"></div>
-        <button class="btn-add" onclick="agregarFila()">+ Agregar Nueva Fruta / Skin</button>
+        
+        <input type="text" id="buscador" class="buscador" placeholder="Buscar fruta..." oninput="filtrarFrutas()">
+        
+        <div class="grid" id="grid-frutas"></div>
+        
+        <button class="btn-add" onclick="abrirFormularioNuevo()">+ Agregar Nueva Fruta / Skin</button>
         <button class="btn-save" onclick="subirAGitHub()" id="btn-subir">Subir Cambios a GitHub</button>
         <button class="btn-logout" onclick="cerrarSesion()">Cerrar Sesión / Borrar Token</button>
+    </div>
+
+    <!-- Formulario de edición (oculto por defecto) -->
+    <div id="form-edicion" class="tarjeta">
+        <h3 id="form-titulo" style="text-align: center; color: #5865F2;">Editar Fruta</h3>
+        <div class="campo">
+            <label>Nombre:</label>
+            <input type="text" id="edit-nombre" placeholder="Ej: Dragon East">
+        </div>
+        <div class="campo">
+            <label>Valor (Ej: 2.4B, 150M, 1.5T):</label>
+            <input type="text" id="edit-valor" placeholder="Ej: 2.4B">
+        </div>
+        <div class="campo">
+            <label>Demanda:</label>
+            <input type="text" id="edit-demanda" placeholder="Ej: 10/10">
+        </div>
+        <div class="campo">
+            <label>Beli (Ej: 15M):</label>
+            <input type="text" id="edit-beli" placeholder="Ej: 15M">
+        </div>
+        <div class="campo">
+            <label>URL de la Imagen:</label>
+            <input type="text" id="edit-imagen" placeholder="https://...">
+        </div>
+        <button class="btn-save" onclick="guardarEdicion()">Guardar Fruta</button>
+        <button class="btn-borrar" onclick="eliminarFrutaActual()" id="btn-eliminar">Eliminar Fruta</button>
+        <button class="btn-cancelar" onclick="cerrarFormulario()">Cancelar</button>
     </div>
 
     <script>
@@ -45,6 +89,7 @@
         let frutas = [];
         let shaArchivo = "";
         let GITHUB_TOKEN = localStorage.getItem('github_token');
+        let indiceEditando = -1; // -1 significa que no estamos editando nada
 
         function verificarToken() {
             if (!GITHUB_TOKEN) {
@@ -75,15 +120,11 @@
             }
         }
 
-        // ==========================================
-        // MAGIA: CONVERSOR DE CUALQUIER CANTIDAD
-        // ==========================================
         function parsearNumero(valorStr) {
             if (typeof valorStr === 'number') return valorStr;
             let str = valorStr.toString().toUpperCase().replace(/,/g, '').replace(/\s/g, '');
             let multiplicador = 1;
             
-            // Acepta K, M, B, T y Q
             if (str.includes('Q')) { multiplicador = 1000000000000000; str = str.replace('Q', ''); }
             else if (str.includes('T')) { multiplicador = 1000000000000; str = str.replace('T', ''); }
             else if (str.includes('B')) { multiplicador = 1000000000; str = str.replace('B', ''); }
@@ -121,64 +162,109 @@
                     alert("Error de autenticación. Revisa tu Token o los permisos.");
                     return;
                 }
-                renderizar();
+                renderizarGrid();
             } catch (error) {
                 console.error("Error cargando:", error);
                 alert("Error al conectar con GitHub. Revisa tu conexión a internet.");
             }
         }
 
-        function renderizar() {
-            const contenedor = document.getElementById('contenedor-frutas');
-            contenedor.innerHTML = '';
-            
+        function renderizarGrid() {
+            const grid = document.getElementById('grid-frutas');
+            grid.innerHTML = '';
             frutas.forEach((fruta, index) => {
                 const div = document.createElement('div');
-                div.className = 'tarjeta';
+                div.className = 'card';
+                div.onclick = () => abrirFormulario(index);
                 div.innerHTML = `
-                    <div class="campo">
-                        <label>Nombre:</label>
-                        <input type="text" value="${fruta.name}" onchange="actualizar(${index}, 'name', this.value)" placeholder="Ej: Dragon East">
-                    </div>
-                    <div class="campo">
-                        <label>Valor (Ej: 2.4B, 150M, 1.5T):</label>
-                        <input type="text" value="${formatearNumero(fruta.value)}" onchange="actualizar(${index}, 'value', this.value)" placeholder="Ej: 2.4B">
-                    </div>
-                    <div class="campo">
-                        <label>Demanda:</label>
-                        <input type="text" value="${fruta.demand}" onchange="actualizar(${index}, 'demand', this.value)" placeholder="Ej: 10/10">
-                    </div>
-                    <div class="campo">
-                        <label>Beli (Ej: 15M):</label>
-                        <input type="text" value="${formatearNumero(fruta.beli)}" onchange="actualizar(${index}, 'beli', this.value)" placeholder="Ej: 15M">
-                    </div>
-                    <div class="campo">
-                        <label>URL de la Imagen:</label>
-                        <input type="text" value="${fruta.image}" onchange="actualizar(${index}, 'image', this.value)" placeholder="https://...">
-                    </div>
-                    <button class="btn-borrar" onclick="borrarFila(${index})">Eliminar esta fruta</button>
+                    <img src="${fruta.image}" onerror="this.src='https://via.placeholder.com/60?text=?'">
+                    <h3>${fruta.name}</h3>
                 `;
-                contenedor.appendChild(div);
+                grid.appendChild(div);
             });
         }
 
-        function actualizar(index, campo, valor) {
-            if (campo === 'value' || campo === 'beli') {
-                frutas[index][campo] = parsearNumero(valor);
+        function filtrarFrutas() {
+            const texto = document.getElementById('buscador').value.toLowerCase();
+            const filtradas = frutas.filter(f => f.name.toLowerCase().includes(texto));
+            const grid = document.getElementById('grid-frutas');
+            grid.innerHTML = '';
+            filtradas.forEach((fruta) => {
+                const index = frutas.indexOf(fruta); // Índice original
+                const div = document.createElement('div');
+                div.className = 'card';
+                div.onclick = () => abrirFormulario(index);
+                div.innerHTML = `
+                    <img src="${fruta.image}" onerror="this.src='https://via.placeholder.com/60?text=?'">
+                    <h3>${fruta.name}</h3>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function abrirFormulario(index) {
+            indiceEditando = index;
+            const fruta = frutas[index];
+            
+            document.getElementById('form-titulo').innerText = "Editando: " + fruta.name;
+            document.getElementById('edit-nombre').value = fruta.name;
+            document.getElementById('edit-valor').value = formatearNumero(fruta.value);
+            document.getElementById('edit-demanda').value = fruta.demand;
+            document.getElementById('edit-beli').value = formatearNumero(fruta.beli);
+            document.getElementById('edit-imagen').value = fruta.image;
+            
+            document.getElementById('btn-eliminar').style.display = 'block';
+            document.getElementById('form-edicion').style.display = 'block';
+            window.scrollTo(0, document.body.scrollHeight); // Baja automáticamente al formulario
+        }
+
+        function abrirFormularioNuevo() {
+            indiceEditando = -1; // Nuevo
+            document.getElementById('form-titulo').innerText = "Agregar Nueva Fruta";
+            document.getElementById('edit-nombre').value = "";
+            document.getElementById('edit-valor').value = "";
+            document.getElementById('edit-demanda').value = "";
+            document.getElementById('edit-beli').value = "";
+            document.getElementById('edit-imagen').value = "";
+            
+            document.getElementById('btn-eliminar').style.display = 'none';
+            document.getElementById('form-edicion').style.display = 'block';
+            window.scrollTo(0, document.body.scrollHeight);
+        }
+
+        function cerrarFormulario() {
+            document.getElementById('form-edicion').style.display = 'none';
+            indiceEditando = -1;
+        }
+
+        function guardarEdicion() {
+            const nuevaFruta = {
+                name: document.getElementById('edit-nombre').value.trim(),
+                value: parsearNumero(document.getElementById('edit-valor').value),
+                demand: document.getElementById('edit-demanda').value.trim(),
+                beli: parsearNumero(document.getElementById('edit-beli').value),
+                image: document.getElementById('edit-imagen').value.trim()
+            };
+
+            if (!nuevaFruta.name) { alert("El nombre no puede estar vacío."); return; }
+
+            if (indiceEditando === -1) {
+                frutas.push(nuevaFruta);
             } else {
-                frutas[index][campo] = valor;
+                frutas[indiceEditando] = nuevaFruta;
             }
+
+            renderizarGrid();
+            filtrarFrutas();
+            cerrarFormulario();
         }
 
-        function agregarFila() {
-            frutas.push({ name: "", value: 0, demand: "", beli: 0, image: "" });
-            renderizar();
-        }
-
-        function borrarFila(index) {
-            if (confirm("¿Seguro que quieres borrar esta fruta?")) {
-                frutas.splice(index, 1);
-                renderizar();
+        function eliminarFrutaActual() {
+            if (indiceEditando !== -1 && confirm("¿Seguro que quieres borrar esta fruta?")) {
+                frutas.splice(indiceEditando, 1);
+                renderizarGrid();
+                filtrarFrutas();
+                cerrarFormulario();
             }
         }
 
