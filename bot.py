@@ -5,12 +5,13 @@ import aiohttp
 import json
 import os
 from flask import Flask, request, jsonify
+from flask_cors import CORS
 from threading import Thread
 
 TOKEN = os.getenv("DISCORD_TOKEN") 
 API_URL = "https://gtminato.github.io/Night-District-bot/data.json"
 
-# ID DE TU CANAL YA CONFIGURADO
+# ID DE TU CANAL
 ID_CANAL_TRADES = 1572099665162407966 
 
 FALLBACK_VALUES = {
@@ -26,6 +27,7 @@ IS_UPDATING = False
 # SERVIDOR WEB (Render y conexión con la página)
 # ==========================================
 app = Flask('')
+CORS(app)  # <--- ESTO PERMITE QUE TU PÁGINA WEB SE CONECTE
 
 @app.route('/')
 def home():
