@@ -5,16 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Night District - Tradeos</title>
     <style>
-        /* Estilos generales y colores de la app */
         body { background-color: #0b0c10; color: white; font-family: Arial, sans-serif; margin: 0; padding-bottom: 80px; }
         h1 { text-align: center; color: #fff; font-size: 20px; margin: 15px 0; }
         
-        /* Pestañas superiores */
         .tabs { display: flex; justify-content: center; background-color: #2b2d31; width: 90%; margin: 0 auto; border-radius: 20px; padding: 5px; }
         .tab { flex: 1; text-align: center; padding: 10px; border-radius: 15px; font-weight: bold; cursor: pointer; color: #aaa; }
         .tab.active { background-color: #fff; color: #5865F2; }
 
-        /* Panel de intercambio (Verde y Rojo) */
         .trade-panel { display: flex; gap: 10px; padding: 15px; }
         .side { flex: 1; border-radius: 15px; padding: 10px; text-align: center; }
         .side.you { background-color: #2e8b57; }
@@ -24,7 +21,6 @@
         
         .result-bar { text-align: center; font-size: 18px; font-weight: bold; margin: 10px 0; }
         
-        /* Cuadrículas de 4 espacios */
         .slots-container { display: flex; gap: 10px; padding: 0 15px; }
         .slots { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; background-color: #1e232d; border-radius: 10px; padding: 5px; }
         .slot { background-color: #2b3341; border-radius: 8px; height: 70px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
@@ -32,7 +28,6 @@
         .slot .plus { font-size: 30px; color: #fff; }
         .slot .remove { position: absolute; top: 2px; right: 2px; background: red; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 12px; display: flex; align-items: center; justify-content: center; }
 
-        /* Ventana flotante de selección */
         #modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 100; flex-direction: column; justify-content: flex-end; }
         .modal-content { background-color: #1e232d; border-radius: 20px 20px 0 0; height: 80%; display: flex; flex-direction: column; }
         .modal-header { display: flex; padding: 15px; gap: 10px; }
@@ -43,19 +38,18 @@
         .modal-tabs div.active { background: #5865F2; }
         .modal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
         
-        /* Tarjetas de frutas */
         .fruit-card { background-color: #2b3341; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; border: 2px solid transparent; position: relative; }
-        .fruit-card.perm { background-color: #e6b800; color: #000; border-color: #fff; } /* Amarillo para permanentes */
+        .fruit-card.perm { background-color: #e6b800; color: #000; border-color: #fff; }
         .fruit-card img { width: 50px; height: 50px; object-fit: contain; }
         .fruit-card h4 { margin: 5px 0; font-size: 12px; }
         .fruit-card span { font-size: 14px; font-weight: bold; display: block; }
         .fruit-card .demand { position: absolute; top: 5px; left: 5px; font-size: 10px; background: rgba(0,0,0,0.5); padding: 2px 5px; border-radius: 5px; color: white;}
 
-        /* Botones inferiores */
         .bottom-bar { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; background: #1e232d; padding: 10px; box-sizing: border-box; gap: 10px; z-index: 50;}
         .btn { flex: 1; padding: 15px; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; color: white; }
         .btn-discord { background-color: #5865F2; }
         .btn-reset { background-color: #ff4c4c; flex: 0.5; }
+        .btn-interrogacion { background-color: #333; border: 1px dashed #fff; margin: 0 15px 10px 15px; padding: 10px; border-radius: 8px; font-size: 14px; width: calc(100% - 30px); color: white; cursor: pointer;}
     </style>
 </head>
 <body>
@@ -67,7 +61,6 @@
         <div class="tab" onclick="window.location.href='index.html?view=valores'">Valores</div>
     </div>
 
-    <!-- Panel Verde / Rojo -->
     <div class="trade-panel">
         <div class="side you">
             <h2>YO</h2>
@@ -85,7 +78,6 @@
 
     <div class="result-bar" id="resultado">Ganancia: $0 (0%)</div>
 
-    <!-- Espacios para frutas -->
     <div class="slots-container">
         <div class="slots" id="slots-yo">
             <div class="slot" onclick="abrirModal('yo', 0)"><span class="plus">+</span></div>
@@ -101,7 +93,8 @@
         </div>
     </div>
 
-    <!-- Ventana Modal para buscar frutas -->
+    <button class="btn-interrogacion" onclick="ponerInterrogacion()">+ Poner "?" (Busco ofertas / No tengo fruta)</button>
+
     <div id="modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -117,7 +110,6 @@
         </div>
     </div>
 
-    <!-- Botones de acción -->
     <div class="bottom-bar">
         <button class="btn btn-reset" onclick="reiniciar()">RESET</button>
         <button class="btn btn-discord" onclick="abrirDiscord()">Publicar en Discord</button>
@@ -125,14 +117,19 @@
 
     <script>
         let fruitsData = [];
-        let tradeState = {
-            yo: [null, null, null, null],
-            tu: [null, null, null, null]
-        };
+        let tradeState = { yo: [null, null, null, null], tu: [null, null, null, null] };
         let currentSlot = { side: null, index: null };
         let pestanaActual = 'todos';
 
-        // Cargar los datos desde el archivo data.json
+        // ==========================================
+        // CONFIGURACIÓN DE DISCORD
+        // ==========================================
+        const WEBHOOK_URL = "https://discord.com/api/webhooks/1577022333388849203/xFZ3fo9G9iA1yF7jxzBJoLaKLLS9TSHkHleJl2SSYshSLPBhW0LH_-cdF0rWN_oSfaIO";
+        
+        // AQUÍ ESTÁ TU IMAGEN DIVISORIA (REQUEST / OFFER)
+        const IMAGEN_SEPARADORA = "https://i.imgur.com/bMmvyz8.png";
+        // ==========================================
+
         fetch('data.json')
             .then(res => res.json())
             .then(data => {
@@ -148,9 +145,7 @@
             filtrarModal();
         }
 
-        function cerrarModal() {
-            document.getElementById('modal').style.display = 'none';
-        }
+        function cerrarModal() { document.getElementById('modal').style.display = 'none'; }
 
         function cambiarPestana(pestana) {
             pestanaActual = pestana;
@@ -161,29 +156,21 @@
 
         function filtrarModal() {
             let filtrados = fruitsData;
-            
-            if (pestanaActual === 'mios') {
-                filtrados = []; 
-            } else if (pestanaActual === 'recientes') {
-                filtrados = fruitsData.slice(0, 6);
-            }
+            if (pestanaActual === 'mios') filtrados = []; 
+            else if (pestanaActual === 'recientes') filtrados = fruitsData.slice(0, 6);
 
             const texto = document.getElementById('buscador-modal').value.toLowerCase();
             filtrados = filtrados.filter(f => f.name.toLowerCase().includes(texto));
-            
             renderizarModal(filtrados);
         }
 
         function renderizarModal(fruits) {
             const grid = document.getElementById('grid-modal');
             grid.innerHTML = '';
-            
             fruits.forEach(f => {
                 const div = document.createElement('div');
-                // Detectar si es permanente usando el dato exacto del admin
                 const esPerm = f.type === 'permanente';
                 div.className = `fruit-card ${esPerm ? 'perm' : ''}`;
-                
                 div.innerHTML = `
                     <div class="demand">${f.demand}</div>
                     <img src="${f.image}" onerror="this.src='https://via.placeholder.com/50?text=?'">
@@ -203,11 +190,27 @@
             }
         }
 
+        function ponerInterrogacion() {
+            const indexVacio = tradeState.tu.findIndex(f => f === null);
+            if (indexVacio !== -1) {
+                tradeState.tu[indexVacio] = { 
+                    name: "?", 
+                    image: "https://i.ibb.co/6PZ8Z9x/interrogacion.png", 
+                    value: 0, 
+                    beli: 0, 
+                    demand: "0/10",
+                    type: "fisica"
+                };
+                actualizarInterfaz();
+            } else {
+                alert("Ya tienes los 4 espacios de 'TÚ' llenos.");
+            }
+        }
+
         function actualizarInterfaz() {
             ['yo', 'tu'].forEach(side => {
                 const container = document.getElementById(`slots-${side}`);
                 container.innerHTML = '';
-                
                 tradeState[side].forEach((fruta, index) => {
                     const div = document.createElement('div');
                     div.className = 'slot';
@@ -278,60 +281,88 @@
             return num.toString();
         }
 
-        // ==========================================
-        // PUBLICAR EN DISCORD CON TU WEBHOOK
-        // ==========================================
-        const WEBHOOK_URL = "https://discord.com/api/webhooks/1577022333388849203/xFZ3fo9G9iA1yF7jxzBJoLaKLLS9TSHkHleJl2SSYshSLPBhW0LH_-cdF0rWN_oSfaIO";
-
         function abrirDiscord() {
-            const totalYo = tradeState.yo.filter(f => f !== null).length;
-            const totalTu = tradeState.tu.filter(f => f !== null).length;
-            
-            if (totalYo === 0 || totalTu === 0) {
+            if (tradeState.yo.filter(f => f !== null).length === 0 || tradeState.tu.filter(f => f !== null).length === 0) {
                 alert("Debes seleccionar al menos una fruta de cada lado antes de publicar.");
                 return;
             }
-
             const usuario = prompt("Escribe tu @ de Discord (ej: @TuNombre):");
             if (!usuario) return;
-
             enviarADiscord(usuario);
         }
 
+        // ==========================================
+        // ENVIAR A DISCORD (TEXTO + FOTOS CON DIVISOR)
+        // ==========================================
         async function enviarADiscord(usuario) {
-            const misFrutas = tradeState.yo.filter(f => f !== null).map(f => `**${f.name}**`).join(', ');
-            const susFrutas = tradeState.tu.filter(f => f !== null).map(f => `**${f.name}**`).join(', ');
-            const totalYo = tradeState.yo.filter(f => f !== null).reduce((a, b) => a + b.value, 0);
-            const totalTu = tradeState.tu.filter(f => f !== null).reduce((a, b) => a + b.value, 0);
+            const misFrutas = tradeState.yo.filter(f => f !== null);
+            const susFrutas = tradeState.tu.filter(f => f !== null);
             
-            const imgPrincipal = tradeState.tu.find(f => f !== null)?.image || tradeState.yo.find(f => f !== null)?.image;
+            const totalYo = misFrutas.reduce((a, b) => a + b.value, 0);
+            const totalTu = susFrutas.reduce((a, b) => a + b.value, 0);
+            
+            const dif = Math.abs(totalYo - totalTu);
+            const mayor = Math.max(totalYo, totalTu);
+            const porc = (dif / mayor) * 100;
+            let resultadoTexto = "";
+            
+            if (porc <= 40) resultadoTexto = "**[ JUSTO ]**";
+            else if (totalYo > totalTu) resultadoTexto = "**[ WIN ]**";
+            else resultadoTexto = "**[ LOSE ]**";
 
-            const mensaje = {
-                content: `¡Nuevo tradeo propuesto por ${usuario}! Si te interesa, haz clic en su nombre arriba para enviarle un MD (Mensaje Directo).`,
+            // MENSAJE 1: El Embed con los cálculos
+            const textoOfrece = misFrutas.map(f => `**${f.name}** (${formatearNumero(f.value)})`).join(', ');
+            const textoBusca = susFrutas.map(f => `**${f.name}** (${formatearNumero(f.value)})`).join(', ');
+
+            const mensaje1 = {
+                content: `¡Nuevo tradeo propuesto por ${usuario}! Si te interesa, haz clic en su nombre arriba para enviarle un MD.`,
                 embeds: [{
                     title: `Tradeo de ${usuario}`,
-                    color: 5793266,
+                    color: porc <= 40 ? 16776960 : (totalYo > totalTu ? 65280 : 16711680),
                     fields: [
-                        { name: "-> Ofrece (YO)", value: misFrutas, inline: false },
-                        { name: "-> Busca (TÚ)", value: susFrutas, inline: false },
-                        { name: "Valor Total", value: `${formatearNumero(totalYo)} vs ${formatearNumero(totalTu)}`, inline: false }
+                        { name: "-> Ofrece", value: textoOfrece, inline: false },
+                        { name: "-> Busca", value: textoBusca, inline: false },
+                        { name: "Resultado", value: `${resultadoTexto} - Diferencia: ${porc.toFixed(1)}%`, inline: false }
                     ],
-                    image: imgPrincipal ? { url: imgPrincipal } : undefined,
-                    footer: { text: "Enviado desde Night District" }
+                    footer: { text: "Night District - Cálculo Automático" }
                 }]
             };
 
+            // MENSAJE 2: Fotos de OFRECE + Imagen Separadora + Fotos de BUSCA
+            const fotosOfrece = misFrutas.map(f => f.image).filter(url => url).join('\n');
+            const fotosBusca = susFrutas.map(f => f.image).filter(url => url).join('\n');
+
+            let fotosMensaje = "";
+            if (fotosOfrece) fotosMensaje += fotosOfrece + "\n\n";
+            
+            if (IMAGEN_SEPARADORA && IMAGEN_SEPARADORA !== "PEGA_AQUI_EL_ENLACE_DIRECTO_DE_IMGUR.jpg") {
+                fotosMensaje += IMAGEN_SEPARADORA + "\n\n";
+            } else {
+                fotosMensaje += "⬅️ OFRECE | BUSCA ➡️\n\n";
+            }
+
+            if (fotosBusca) fotosMensaje += fotosBusca;
+
+            const mensaje2 = { content: fotosMensaje };
+
             try {
-                const respuesta = await fetch(WEBHOOK_URL, {
+                // Enviamos el mensaje 1
+                await fetch(WEBHOOK_URL, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(mensaje)
+                    body: JSON.stringify(mensaje1)
                 });
 
-                if (respuesta.ok) {
-                    alert("¡Tradeo publicado en Discord con éxito!");
-                } else {
-                    alert("Error al publicar. Revisa la URL del Webhook.");
+                // Enviamos el mensaje 2
+                if (fotosMensaje !== "") {
+                    const res2 = await fetch(WEBHOOK_URL, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(mensaje2)
+                    });
+                    
+                    if (res2.ok) alert("¡Tradeo publicado con éxito!");
+                    else alert("Error al publicar las imágenes.");
                 }
             } catch (error) {
                 console.error(error);
