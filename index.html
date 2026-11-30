@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valores Blox Fruits - Night District</title>
+    <style>
+        body { background-color: #1e1f22; color: white; font-family: Arial, sans-serif; padding: 20px; margin: 0; }
+        h1 { text-align: center; color: #5865F2; font-size: 24px; }
+        .buscador { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 8px; border: none; background-color: #2b2d31; color: white; font-size: 16px; box-sizing: border-box; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 20px;}
+        .card { background-color: #2b2d31; border-radius: 10px; padding: 10px; text-align: center; }
+        .card img { width: 70px; height: 70px; object-fit: contain; }
+        .card h3 { margin: 10px 0 5px 0; font-size: 13px; }
+        .value { color: #00ff00; font-weight: bold; font-size: 14px; }
+        .demand { color: #ffaa00; font-size: 12px; }
+        .beli { color: #aaaaaa; font-size: 11px; }
+        .calc-container { background-color: #2b2d31; padding: 15px; border-radius: 10px; display: flex; flex-direction: column; gap: 10px; }
+        select, button { padding: 10px; border-radius: 5px; border: none; font-size: 14px; box-sizing: border-box; }
+        button { background-color: #5865F2; color: white; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; }
+        #resultado { text-align: center; font-size: 18px; font-weight: bold; margin-top: 10px; }
+        .trade-select { width: 100%; margin-bottom: 5px; background-color: #1e1f22; color: white; padding: 8px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <h1>Night District - Valores</h1>
+
+    <div class="calc-container">
+        <h3 style="margin: 0; text-align: center;">Calculadora de Tradeos</h3>
+        <div style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+                <h4 style="text-align: center; font-size: 14px;">Tú Ofreces</h4>
+                <select id="ofrezco1" class="trade-select"></select>
+                <select id="ofrezco2" class="trade-select"></select>
+                <select id="ofrezco3" class="trade-select"></select>
+                <select id="ofrezco4" class="trade-select"></select>
+            </div>
+            <div style="flex: 1;">
+                <h4 style="text-align: center; font-size: 14px;">Tú Buscas</h4>
+                <select id="busco1" class="trade-select"></select>
+                <select id="busco2" class="trade-select"></select>
+                <select id="busco3" class="trade-select"></select>
+                <select id="busco4" class="trade-select"></select>
+            </div>
+        </div>
+        <button onclick="calcularTrade()">Calcular Tradeo</button>
+        <div id="resultado"></div>
+    </div>
+
+    <input type="text" id="search" class="buscador" placeholder="Buscar fruta..." style="margin-top: 20px;">
+    <div class="grid" id="fruit-grid"></div>
+
+    <!-- Formulario de Propuestas de Tradeo Visual -->
+    <div class="calc-container" style="margin-top: 20px; border: 1px solid #5865F2;">
+        <h3 style="margin: 0; text-align: center; color: #5865F2;">Publicar Tradeo en Discord</h3>
+        <p style="font-size: 12px; text-align: center; color: #aaa;">Selecciona tus frutas y se enviarán al canal #trades.</p>
+        
+        <input type="text" id="autor" class="trade-select" placeholder="Tu usuario de Discord (ej: @TuNombre)">
+        
+        <div style="display: flex; gap: 10px; margin-top: 5px;">
+            <div style="flex: 1;">
+                <h4 style="text-align: center; font-size: 12px; margin: 5px 0;">Ofreces</h4>
+                <select id="pub-ofrezco1" class="trade-select"></select>
+                <select id="pub-ofrezco2" class="trade-select"></select>
+                <select id="pub-ofrezco3" class="trade-select"></select>
+                <select id="pub-ofrezco4" class="trade-select"></select>
+            </div>
+            <div style="flex: 1;">
+                <h4 style="text-align: center; font-size: 12px; margin: 5px 0;">Buscas</h4>
+                <select id="pub-busco1" class="trade-select"></select>
+                <select id="pub-busco2" class="trade-select"></select>
+                <select id="pub-busco3" class="trade-select"></select>
+                <select id="pub-busco4" class="trade-select"></select>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 10px;">
+            <label style="flex: 1; font-size: 12px; display: flex; align-items: center; gap: 5px;">
+                <input type="checkbox" id="chk-add"> Pide más (+)
+            </label>
+            <label style="flex: 1; font-size: 12px; display: flex; align-items: center; gap: 5px;">
+                <input type="checkbox" id="chk-pregunta"> Acepta ofertas (?)
+            </label>
+        </div>
+
+        <button onclick="enviarADiscord()" style="background-color: #5865F2; margin-top: 15px;">Publicar en #trades</button>
+    </div>
+
+    <script>
+        let fruitsData = [];
+
+        // Aquí carga automáticamente el data.json de tu repositorio
+        fetch('data.json')
+            .then(res => res.json())
+            .then(data => {
+                fruitsData = data;
+                renderFruits(fruitsData);
+                populateSelects(fruitsData);
+            })
+            .catch(err => console.log("Error cargando data.json (Es normal si aún no has creado la primera fruta en el panel admin)", err));
+
+        function renderFruits(fruits) {
+            const grid = document.getElementById('fruit-grid');
+            grid.innerHTML = '';
+            fruits.forEach(f => {
+                grid.innerHTML += `
+                    <div class="card">
+                        <img src="${f.image}" onerror="this.src='https://via.placeholder.com/70?text=?'">
+                        <h3>${f.name}</h3>
+                        <div class="value">${f.value.toLocaleString()} M</div>
+                        <div class="demand">Demanda: ${f.demand}</div>
+                        <div class="beli">Beli: ${f.beli.toLocaleString()}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function populateSelects(fruits) {
+            // Llenar calculadora de arriba
+            document.querySelectorAll('.trade-select').forEach(select => {
+                if(!select.id.startsWith('pub-') && !select.id.startsWith('autor')) {
+                    select.innerHTML = '<option value="0">-- Ninguno --</option>';
+                    fruits.forEach(f => {
+                        select.innerHTML += `<option value="${f.value}">${f.name} (${f.value.toLocaleString()} M)</option>`;
+                    });
+                }
+            });
+
+            // Llenar formulario de publicar
+            const selectsPublicar = ['pub-ofrezco1','pub-ofrezco2','pub-ofrezco3','pub-ofrezco4','pub-busco1','pub-busco2','pub-busco3','pub-busco4'];
+            selectsPublicar.forEach(id => {
+                const select = document.getElementById(id);
+                if (select) {
+                    select.innerHTML = '<option value="0">-- Ninguno --</option>';
+                    fruits.forEach(f => {
+                        select.innerHTML += `<option value="${f.name}" data-img="${f.image}">${f.name}</option>`;
+                    });
+                }
+            });
+        }
+
+        function calcularTrade() {
+            const ofrezco = [1,2,3,4].map(i => parseInt(document.getElementById('ofrezco' + i).value));
+            const busco = [1,2,3,4].map(i => parseInt(document.getElementById('busco' + i).value));
+            const totalOfrezco = ofrezco.reduce((a, b) => a + b, 0);
+            const totalBusco = busco.reduce((a, b) => a + b, 0);
+            const resultado = document.getElementById('resultado');
+
+            if (totalOfrezco === 0 || totalBusco === 0) {
+                resultado.innerHTML = "<span style='color: gray;'>Selecciona al menos una fruta de cada lado.</span>";
+                return;
+            }
+
+            const diferencia = Math.abs(totalOfrezco - totalBusco);
+            const mayor = Math.max(totalOfrezco, totalBusco);
+            const porcentaje = (diferencia / mayor) * 100;
+            let mensaje = `<div style="font-size: 14px; margin-bottom: 5px;">Total: ${totalOfrezco.toLocaleString()} vs ${totalBusco.toLocaleString()}</div>`;
+
+            if (porcentaje <= 40) {
+                mensaje += `<div style="color: #ffcc00; font-size: 20px; font-weight: bold;">[ JUSTO ]</div>`;
+            } else if (totalOfrezco > totalBusco) {
+                mensaje += `<div style="color: #00ff00; font-size: 20px; font-weight: bold;">[ WIN ]</div>`;
+            } else {
+                mensaje += `<div style="color: #ff3333; font-size: 20px; font-weight: bold;">[ LOSE ]</div>`;
+            }
+            mensaje += `<div style="font-size: 12px; color: #aaa;">Diferencia del ${porcentaje.toFixed(1)}%</div>`;
+            resultado.innerHTML = mensaje;
+        }
+
+        document.getElementById('search').addEventListener('input', (e) => {
+            const texto = e.target.value.toLowerCase();
+            renderFruits(fruitsData.filter(f => f.name.toLowerCase().includes(texto)));
+        });
+
+        // ==========================================
+        // FUNCIÓN PARA ENVIAR A DISCORD
+        // ==========================================
+        // PEGA AQUÍ LA URL DE TU WEBHOOK DE DISCORD
+        const WEBHOOK_URL = "PEGA_AQUI_TU_URL_DEL_WEBHOOK";
+
+        async function enviarADiscord() {
+            const autor = document.getElementById('autor').value.trim();
+            const pideAdd = document.getElementById('chk-add').checked;
+            const aceptaOfertas = document.getElementById('chk-pregunta').checked;
+
+            if (!autor) { alert("Por favor, escribe tu usuario de Discord."); return; }
+
+            function obtenerItem(idSelect) {
+                const select = document.getElementById(idSelect);
+                if (select.value === "0") return null;
+                const nombre = select.options[select.selectedIndex].text;
+                const imagen = select.options[select.selectedIndex].getAttribute('data-img');
+                return { nombre, imagen };
+            }
+
+            const ofrezcoItems = ['pub-ofrezco1','pub-ofrezco2','pub-ofrezco3','pub-ofrezco4'].map(obtenerItem).filter(i => i !== null);
+            const buscoItems = ['pub-busco1','pub-busco2','pub-busco3','pub-busco4'].map(obtenerItem).filter(i => i !== null);
+
+            if (ofrezcoItems.length === 0 || buscoItems.length === 0) {
+                alert("Selecciona al menos una fruta en Ofreces y otra en Buscas.");
+                return;
+            }
+
+            let textoOfrezco = ofrezcoItems.map(i => `**${i.nombre}**`).join(', ');
+            if (pideAdd) textoOfrezco += ' + (Busca más)';
+            if (aceptaOfertas) textoOfrezco += ' ? (Acepta ofertas)';
+
+            let textoBusco = buscoItems.map(i => `**${i.nombre}**`).join(', ');
+            const imagenPrincipal = buscoItems[0].imagen || ofrezcoItems[0].imagen;
+
+            const mensaje = {
+                embeds: [{
+                    title: `Tradeo propuesto por ${autor}`,
+                    color: 5793266,
+                    fields: [
+                        { name: "-> Ofrece", value: textoOfrezco, inline: false },
+                        { name: "-> Busca", value: textoBusco, inline: false }
+                    ],
+                    image: imagenPrincipal ? { url: imagenPrincipal } : undefined,
+                    footer: { text: "Enviado desde Night District" }
+                }]
+            };
+
+            try {
+                const respuesta = await fetch(WEBHOOK_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(mensaje)
+                });
+
+                if (respuesta.ok) {
+                    alert("¡Tradeo publicado en Discord con éxito!");
+                    document.getElementById('autor').value = '';
+                    document.getElementById('chk-add').checked = false;
+                    document.getElementById('chk-pregunta').checked = false;
+                    document.querySelectorAll('.trade-select').forEach(s => s.value = "0");
+                } else {
+                    alert("Error al publicar. Revisa la URL del Webhook.");
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Error de conexión al enviar a Discord.");
+            }
+        }
+    </script>
+</body>
+</html>
