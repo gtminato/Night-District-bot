@@ -49,7 +49,6 @@
         .btn { flex: 1; padding: 15px; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; color: white; }
         .btn-discord { background-color: #5865F2; }
         .btn-reset { background-color: #ff4c4c; flex: 0.5; }
-        .btn-interrogacion { background-color: #333; border: 1px dashed #fff; margin: 0 15px 10px 15px; padding: 10px; border-radius: 8px; font-size: 14px; width: calc(100% - 30px); color: white; cursor: pointer;}
     </style>
 </head>
 <body>
@@ -93,8 +92,6 @@
         </div>
     </div>
 
-    <button class="btn-interrogacion" onclick="ponerInterrogacion()">+ Poner "?" (Busco ofertas / No tengo fruta)</button>
-
     <div id="modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -126,7 +123,7 @@
         // ==========================================
         const WEBHOOK_URL = "https://discord.com/api/webhooks/1577022333388849203/xFZ3fo9G9iA1yF7jxzBJoLaKLLS9TSHkHleJl2SSYshSLPBhW0LH_-cdF0rWN_oSfaIO";
         
-        // AQUÍ ESTÁ TU IMAGEN DIVISORIA (REQUEST / OFFER)
+        // IMAGEN DIVISORIA (REQUEST / OFFER)
         const IMAGEN_SEPARADORA = "https://i.imgur.com/bMmvyz8.png";
         // ==========================================
 
@@ -187,23 +184,6 @@
                 tradeState[currentSlot.side][currentSlot.index] = fruta;
                 actualizarInterfaz();
                 cerrarModal();
-            }
-        }
-
-        function ponerInterrogacion() {
-            const indexVacio = tradeState.tu.findIndex(f => f === null);
-            if (indexVacio !== -1) {
-                tradeState.tu[indexVacio] = { 
-                    name: "?", 
-                    image: "https://i.ibb.co/6PZ8Z9x/interrogacion.png", 
-                    value: 0, 
-                    beli: 0, 
-                    demand: "0/10",
-                    type: "fisica"
-                };
-                actualizarInterfaz();
-            } else {
-                alert("Ya tienes los 4 espacios de 'TÚ' llenos.");
             }
         }
 
@@ -292,7 +272,7 @@
         }
 
         // ==========================================
-        // ENVIAR A DISCORD (TEXTO + FOTOS CON DIVISOR)
+        // ENVIAR A DISCORD (ARREGLADO CON MARKDOWN)
         // ==========================================
         async function enviarADiscord(usuario) {
             const misFrutas = tradeState.yo.filter(f => f !== null);
@@ -328,17 +308,17 @@
                 }]
             };
 
-            // MENSAJE 2: Fotos de OFRECE + Imagen Separadora + Fotos de BUSCA
-            const fotosOfrece = misFrutas.map(f => f.image).filter(url => url).join('\n');
-            const fotosBusca = susFrutas.map(f => f.image).filter(url => url).join('\n');
+            // MENSAJE 2: Fotos usando formato de imagen de Discord ![](URL)
+            // Esto oculta el texto del link y junta las imágenes para que se vean en cuadrícula
+            const fotosOfrece = misFrutas.map(f => `![](${f.image})`).join(' ');
+            const fotosBusca = susFrutas.map(f => `![](${f.image})`).join(' ');
 
             let fotosMensaje = "";
             if (fotosOfrece) fotosMensaje += fotosOfrece + "\n\n";
             
-            if (IMAGEN_SEPARADORA && IMAGEN_SEPARADORA !== "PEGA_AQUI_EL_ENLACE_DIRECTO_DE_IMGUR.jpg") {
-                fotosMensaje += IMAGEN_SEPARADORA + "\n\n";
-            } else {
-                fotosMensaje += "⬅️ OFRECE | BUSCA ➡️\n\n";
+            if (IMAGEN_SEPARADORA) {
+                // Aquí metemos la imagen separadora con el mismo truco para que no se vea el link
+                fotosMensaje += `![](${IMAGEN_SEPARADORA})` + "\n\n";
             }
 
             if (fotosBusca) fotosMensaje += fotosBusca;
