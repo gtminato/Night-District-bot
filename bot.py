@@ -5,6 +5,7 @@ import aiohttp
 import json
 import os
 import base64
+import io
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from threading import Thread
@@ -12,6 +13,7 @@ from threading import Thread
 TOKEN = os.getenv("DISCORD_TOKEN") 
 API_URL = "https://gtminato.github.io/Night-District-bot/data.json"
 
+# ID DE TU CANAL
 ID_CANAL_TRADES = 1572099665162407966 
 
 FALLBACK_VALUES = {
@@ -20,6 +22,9 @@ FALLBACK_VALUES = {
 CACHED_VALUES = {}
 IS_UPDATING = False
 
+# ==========================================
+# SERVIDOR WEB (Render y conexión con la página)
+# ==========================================
 app = Flask('')
 CORS(app) 
 
@@ -38,9 +43,11 @@ def recibir_trade():
     if not canal:
         return jsonify({"error": "Canal no encontrado"}), 404
 
+    # Buscar al usuario en el servidor para mencionarlo en morado
     miembro = discord.utils.find(lambda m: m.name.lower() == usuario_nombre.lower(), canal.guild.members)
     mencion = miembro.mention if miembro else f"**{usuario_nombre}**"
 
+    # Crear el Embed
     embed = discord.Embed(title=embed_data['title'], color=embed_data['color'])
     for field in embed_data['fields']:
         embed.add_field(name=field['name'], value=field['value'], inline=False)
@@ -49,16 +56,16 @@ def recibir_trade():
     import asyncio
     
     async def enviar():
-        # Si hay imagen collage, la mandamos
         if imagen_base64:
-            # Convertimos el texto base64 a archivo real
+            # Decodificar la imagen Base64 y enviarla como archivo adjunto
             imagen_bytes = base64.b64decode(imagen_base64.split(',')[1])
-            file = discord.File(fp=__import__('io').BytesIO(imagen_bytes), filename="trade.png")
+            file = discord.File(fp=io.BytesIO(imagen_bytes), filename="trade.png")
             embed.set_image(url="attachment://trade.png")
             await canal.send(content=f"¡Nuevo tradeo propuesto por {mencion}!", embed=embed, file=file)
         else:
             await canal.send(content=f"¡Nuevo tradeo propuesto por {mencion}!", embed=embed)
 
+    # Ejecutar el envío en el bucle del bot
     asyncio.run_coroutine_threadsafe(enviar(), bot.loop)
     return jsonify({"success": True}), 200
 
@@ -70,6 +77,9 @@ def keep_alive():
     t = Thread(target=run_flask)
     t.start()
 
+# ==========================================
+# BOT Y COMANDOS
+# ==========================================
 class MyBot(commands.Bot):
     def __init__(self):
         intents = discord.Intents.default()
@@ -91,12 +101,13 @@ async def update_values():
                     data = await resp.json()
                     CACHED_VALUES = {item["name"]: item for item in data}
     except Exception as e:
-        print(f"Error: {e}")
+        print(f"Error actualizando valores: {e}")
     finally:
         IS_UPDATING = False
 
 @bot.event
 async def on_ready():
+    print(f"Bot conectado como {bot.user}")
     if not update_values.is_running(): 
         update_values.start()
 
