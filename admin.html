@@ -5,17 +5,43 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Admin - Night District</title>
     <style>
-        body { background-color: #1e1f22; color: white; font-family: Arial, sans-serif; padding: 15px; }
+        body { background-color: #1e1f22; color: white; font-family: Arial, sans-serif; padding: 15px; margin: 0; }
         h2 { text-align: center; color: #5865F2; }
-        .fila { display: flex; gap: 5px; margin-bottom: 5px; background: #2b2d31; padding: 10px; border-radius: 8px; align-items: center; }
-        .fila input { padding: 8px; border-radius: 5px; border: none; background: #1e1f22; color: white; font-size: 12px; width: 100%; }
-        .fila input[type="number"] { width: 80px; }
-        .btn-borrar { background: #ff3333; color: white; border: none; padding: 8px; border-radius: 5px; font-weight: bold; cursor: pointer; }
-        .btn-add { background: #00ff00; color: black; border: none; padding: 15px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 20px; font-size: 16px; }
+        
+        /* Diseño de la tarjeta de cada fruta */
+        .tarjeta { 
+            background-color: #2b2d31; 
+            border-radius: 10px; 
+            padding: 15px; 
+            margin-bottom: 15px; 
+            border-left: 4px solid #5865F2;
+        }
+        .campo { 
+            display: flex; 
+            flex-direction: column; 
+            margin-bottom: 10px; 
+        }
+        .campo label { 
+            font-size: 12px; 
+            color: #aaa; 
+            margin-bottom: 3px; 
+        }
+        .campo input { 
+            padding: 10px; 
+            border-radius: 5px; 
+            border: none; 
+            background-color: #1e1f22; 
+            color: white; 
+            font-size: 14px; 
+        }
+        
+        /* Botones - Todos en Morado/Azul */
+        .btn-borrar { background: #da373c; color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 14px;}
+        .btn-add { background: #5865F2; color: white; border: none; padding: 15px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 20px; font-size: 16px; }
         .btn-save { background: #5865F2; color: white; border: none; padding: 15px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 16px; }
-        .btn-logout { background: #ff5555; color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 30px; font-size: 14px; }
-        .header { display: flex; gap: 5px; font-size: 10px; color: #aaa; margin-bottom: 5px; padding: 0 10px; }
-        .header span { flex: 1; }
+        .btn-logout { background: #da373c; color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 30px; font-size: 14px; }
+        
+        /* Login */
         #login-screen { text-align: center; margin-top: 50px; }
         #login-screen input { padding: 10px; width: 80%; border-radius: 5px; border: none; margin-bottom: 10px; }
     </style>
@@ -30,22 +56,17 @@
 
     <div id="admin-screen" style="display: none;">
         <h2>Admin - Night District</h2>
-        <div class="header">
-            <span>Nombre</span><span>Valor</span><span>Demanda</span><span>Beli</span><span>Imagen (URL)</span>
-        </div>
+        
         <div id="contenedor-frutas"></div>
+        
         <button class="btn-add" onclick="agregarFila()">+ Agregar Nueva Fruta / Skin</button>
         <button class="btn-save" onclick="subirAGitHub()" id="btn-subir">Subir Cambios a GitHub</button>
         <button class="btn-logout" onclick="cerrarSesion()">Cerrar Sesión / Borrar Token</button>
     </div>
 
     <script>
-        // ==========================================
-        // CONFIGURACIÓN YA LISTA CON TU REPOSITORIO
-        // ==========================================
         const GITHUB_USER = "gtminato"; 
         const GITHUB_REPO = "Night-District-bot"; 
-        // ==========================================
 
         let frutas = [];
         let shaArchivo = "";
@@ -108,16 +129,32 @@
         function renderizar() {
             const contenedor = document.getElementById('contenedor-frutas');
             contenedor.innerHTML = '';
+            
             frutas.forEach((fruta, index) => {
                 const div = document.createElement('div');
-                div.className = 'fila';
+                div.className = 'tarjeta';
                 div.innerHTML = `
-                    <input type="text" value="${fruta.name}" onchange="actualizar(${index}, 'name', this.value)" placeholder="Nombre">
-                    <input type="number" value="${fruta.value}" onchange="actualizar(${index}, 'value', this.value)" placeholder="Valor">
-                    <input type="text" value="${fruta.demand}" onchange="actualizar(${index}, 'demand', this.value)" placeholder="Demanda">
-                    <input type="number" value="${fruta.beli}" onchange="actualizar(${index}, 'beli', this.value)" placeholder="Beli">
-                    <input type="text" value="${fruta.image}" onchange="actualizar(${index}, 'image', this.value)" placeholder="URL Imagen">
-                    <button class="btn-borrar" onclick="borrarFila(${index})">X</button>
+                    <div class="campo">
+                        <label>Nombre de la fruta/skin:</label>
+                        <input type="text" value="${fruta.name}" onchange="actualizar(${index}, 'name', this.value)" placeholder="Ej: Dragon East">
+                    </div>
+                    <div class="campo">
+                        <label>Valor (Número):</label>
+                        <input type="number" value="${fruta.value}" onchange="actualizar(${index}, 'value', this.value)" placeholder="Ej: 3000000000">
+                    </div>
+                    <div class="campo">
+                        <label>Demanda:</label>
+                        <input type="text" value="${fruta.demand}" onchange="actualizar(${index}, 'demand', this.value)" placeholder="Ej: 10/10">
+                    </div>
+                    <div class="campo">
+                        <label>Precio en Beli (0 si no aplica):</label>
+                        <input type="number" value="${fruta.beli}" onchange="actualizar(${index}, 'beli', this.value)" placeholder="Ej: 15000000">
+                    </div>
+                    <div class="campo">
+                        <label>URL de la Imagen:</label>
+                        <input type="text" value="${fruta.image}" onchange="actualizar(${index}, 'image', this.value)" placeholder="https://...">
+                    </div>
+                    <button class="btn-borrar" onclick="borrarFila(${index})">Eliminar esta fruta</button>
                 `;
                 contenedor.appendChild(div);
             });
@@ -128,7 +165,7 @@
         }
 
         function agregarFila() {
-            frutas.push({ name: "Nueva Fruta", value: 1000000, demand: "1/10", beli: 100000, image: "" });
+            frutas.push({ name: "", value: 0, demand: "", beli: 0, image: "" });
             renderizar();
         }
 
