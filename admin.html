@@ -10,20 +10,17 @@
         
         .buscador { width: 100%; padding: 12px; border-radius: 8px; border: none; background-color: #2b2d31; color: white; font-size: 16px; box-sizing: border-box; margin-bottom: 20px; }
         
-        /* Cuadrícula de frutas */
         .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-bottom: 20px;}
         .card { background-color: #2b2d31; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; transition: 0.2s; border: 2px solid transparent; }
         .card:hover { border: 2px solid #5865F2; }
         .card img { width: 60px; height: 60px; object-fit: contain; }
         .card h3 { margin: 5px 0 0 0; font-size: 12px; }
         
-        /* Formulario de edición */
         .tarjeta { background-color: #2b2d31; border-radius: 10px; padding: 15px; margin-top: 20px; border-left: 4px solid #5865F2; display: none; }
         .campo { display: flex; flex-direction: column; margin-bottom: 12px; }
         .campo label { font-size: 13px; color: #aaa; margin-bottom: 5px; font-weight: bold; }
         .campo input { padding: 12px; border-radius: 5px; border: none; background-color: #1e1f22; color: white; font-size: 14px; }
         
-        /* Botones */
         .btn-borrar { background: #da373c; color: white; border: none; padding: 12px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 14px;}
         .btn-cancelar { background: #4e5058; color: white; border: none; padding: 12px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 14px;}
         .btn-add { background: #5865F2; color: white; border: none; padding: 15px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 16px; }
@@ -50,11 +47,10 @@
         <div class="grid" id="grid-frutas"></div>
         
         <button class="btn-add" onclick="abrirFormularioNuevo()">+ Agregar Nueva Fruta / Skin</button>
-        <button class="btn-save" onclick="subirAGitHub()" id="btn-subir">Subir Cambios a GitHub</button>
+        <button class="btn-save" onclick="subirAGitHub()" id="btn-subir">Subir Cambios a GitHub (Respaldo)</button>
         <button class="btn-logout" onclick="cerrarSesion()">Cerrar Sesión / Borrar Token</button>
     </div>
 
-    <!-- Formulario de edición (oculto por defecto) -->
     <div id="form-edicion" class="tarjeta">
         <h3 id="form-titulo" style="text-align: center; color: #5865F2;">Editar Fruta</h3>
         <div class="campo">
@@ -77,7 +73,7 @@
             <label>URL de la Imagen:</label>
             <input type="text" id="edit-imagen" placeholder="https://...">
         </div>
-        <button class="btn-save" onclick="guardarEdicion()">Guardar Fruta</button>
+        <button class="btn-save" onclick="guardarEdicion()" id="btn-guardar-fruta">Guardar Fruta</button>
         <button class="btn-borrar" onclick="eliminarFrutaActual()" id="btn-eliminar">Eliminar Fruta</button>
         <button class="btn-cancelar" onclick="cerrarFormulario()">Cancelar</button>
     </div>
@@ -89,7 +85,7 @@
         let frutas = [];
         let shaArchivo = "";
         let GITHUB_TOKEN = localStorage.getItem('github_token');
-        let indiceEditando = -1; // -1 significa que no estamos editando nada
+        let indiceEditando = -1;
 
         function verificarToken() {
             if (!GITHUB_TOKEN) {
@@ -190,7 +186,7 @@
             const grid = document.getElementById('grid-frutas');
             grid.innerHTML = '';
             filtradas.forEach((fruta) => {
-                const index = frutas.indexOf(fruta); // Índice original
+                const index = frutas.indexOf(fruta);
                 const div = document.createElement('div');
                 div.className = 'card';
                 div.onclick = () => abrirFormulario(index);
@@ -215,11 +211,11 @@
             
             document.getElementById('btn-eliminar').style.display = 'block';
             document.getElementById('form-edicion').style.display = 'block';
-            window.scrollTo(0, document.body.scrollHeight); // Baja automáticamente al formulario
+            window.scrollTo(0, document.body.scrollHeight);
         }
 
         function abrirFormularioNuevo() {
-            indiceEditando = -1; // Nuevo
+            indiceEditando = -1;
             document.getElementById('form-titulo').innerText = "Agregar Nueva Fruta";
             document.getElementById('edit-nombre').value = "";
             document.getElementById('edit-valor').value = "";
@@ -237,7 +233,9 @@
             indiceEditando = -1;
         }
 
-        function guardarEdicion() {
+        // GUARDAR FRUTA Y SUBIR A GITHUB AL INSTANTE
+        async function guardarEdicion() {
+            const btnGuardar = document.getElementById('btn-guardar-fruta');
             const nuevaFruta = {
                 name: document.getElementById('edit-nombre').value.trim(),
                 value: parsearNumero(document.getElementById('edit-valor').value),
@@ -248,31 +246,38 @@
 
             if (!nuevaFruta.name) { alert("El nombre no puede estar vacío."); return; }
 
+            // Actualizamos la lista local
             if (indiceEditando === -1) {
                 frutas.push(nuevaFruta);
             } else {
                 frutas[indiceEditando] = nuevaFruta;
             }
 
+            // Refrescamos la pantalla
             renderizarGrid();
             filtrarFrutas();
             cerrarFormulario();
+
+            // SUBIMOS A GITHUB AUTOMÁTICAMENTE
+            btnGuardar.innerText = "Guardando en GitHub...";
+            await subirAGitHub();
+            btnGuardar.innerText = "Guardar Fruta";
         }
 
-        function eliminarFrutaActual() {
+        async function eliminarFrutaActual() {
             if (indiceEditando !== -1 && confirm("¿Seguro que quieres borrar esta fruta?")) {
                 frutas.splice(indiceEditando, 1);
                 renderizarGrid();
                 filtrarFrutas();
                 cerrarFormulario();
+                await subirAGitHub(); // Borra de GitHub automáticamente
             }
         }
 
         async function subirAGitHub() {
             const btn = document.getElementById('btn-subir');
-            btn.innerText = "Subiendo...";
-            btn.disabled = true;
-
+            if (btn) btn.innerText = "Subiendo...";
+            
             try {
                 const url = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/data.json`;
                 const textoJSON = JSON.stringify(frutas, null, 2);
@@ -297,7 +302,7 @@
                 if (respuesta.ok) {
                     const data = await respuesta.json();
                     shaArchivo = data.content.sha;
-                    alert("¡Éxito! Los valores se han guardado en GitHub.");
+                    // alert("¡Éxito! Los valores se han guardado en GitHub."); // Lo silenciamos para que no moleste
                 } else {
                     const errorData = await respuesta.json();
                     alert("Error al subir: " + errorData.message);
@@ -306,8 +311,7 @@
                 console.error(error);
                 alert("Error de conexión al subir.");
             } finally {
-                btn.innerText = "Subir Cambios a GitHub";
-                btn.disabled = false;
+                if (btn) btn.innerText = "Subir Cambios a GitHub (Respaldo)";
             }
         }
 
