@@ -8,41 +8,16 @@
         body { background-color: #1e1f22; color: white; font-family: Arial, sans-serif; padding: 15px; margin: 0; }
         h2 { text-align: center; color: #5865F2; }
         
-        /* Tarjeta separada para cada fruta */
-        .tarjeta { 
-            background-color: #2b2d31; 
-            border-radius: 10px; 
-            padding: 15px; 
-            margin-bottom: 15px; 
-            border-left: 4px solid #5865F2;
-        }
-        .campo { 
-            display: flex; 
-            flex-direction: column; 
-            margin-bottom: 12px; 
-        }
-        .campo label { 
-            font-size: 13px; 
-            color: #aaa; 
-            margin-bottom: 5px; 
-            font-weight: bold;
-        }
-        .campo input { 
-            padding: 12px; 
-            border-radius: 5px; 
-            border: none; 
-            background-color: #1e1f22; 
-            color: white; 
-            font-size: 14px; 
-        }
+        .tarjeta { background-color: #2b2d31; border-radius: 10px; padding: 15px; margin-bottom: 15px; border-left: 4px solid #5865F2; }
+        .campo { display: flex; flex-direction: column; margin-bottom: 12px; }
+        .campo label { font-size: 13px; color: #aaa; margin-bottom: 5px; font-weight: bold; }
+        .campo input { padding: 12px; border-radius: 5px; border: none; background-color: #1e1f22; color: white; font-size: 14px; }
         
-        /* Botones morados y rojos */
         .btn-borrar { background: #da373c; color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 5px; font-size: 14px;}
         .btn-add { background: #5865F2; color: white; border: none; padding: 15px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 16px; }
         .btn-save { background: #5865F2; color: white; border: none; padding: 15px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 16px; }
         .btn-logout { background: #da373c; color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 30px; font-size: 14px; }
         
-        /* Login */
         #login-screen { text-align: center; margin-top: 50px; }
         #login-screen input { padding: 12px; width: 80%; border-radius: 5px; border: none; margin-bottom: 10px; background: #2b2d31; color: white;}
     </style>
@@ -57,9 +32,7 @@
 
     <div id="admin-screen" style="display: none;">
         <h2>Admin - Night District</h2>
-        
         <div id="contenedor-frutas"></div>
-        
         <button class="btn-add" onclick="agregarFila()">+ Agregar Nueva Fruta / Skin</button>
         <button class="btn-save" onclick="subirAGitHub()" id="btn-subir">Subir Cambios a GitHub</button>
         <button class="btn-logout" onclick="cerrarSesion()">Cerrar Sesión / Borrar Token</button>
@@ -102,6 +75,34 @@
             }
         }
 
+        // ==========================================
+        // MAGIA: CONVERSOR DE CUALQUIER CANTIDAD
+        // ==========================================
+        function parsearNumero(valorStr) {
+            if (typeof valorStr === 'number') return valorStr;
+            let str = valorStr.toString().toUpperCase().replace(/,/g, '').replace(/\s/g, '');
+            let multiplicador = 1;
+            
+            // Acepta K, M, B, T y Q
+            if (str.includes('Q')) { multiplicador = 1000000000000000; str = str.replace('Q', ''); }
+            else if (str.includes('T')) { multiplicador = 1000000000000; str = str.replace('T', ''); }
+            else if (str.includes('B')) { multiplicador = 1000000000; str = str.replace('B', ''); }
+            else if (str.includes('M')) { multiplicador = 1000000; str = str.replace('M', ''); }
+            else if (str.includes('K')) { multiplicador = 1000; str = str.replace('K', ''); }
+            
+            const num = parseFloat(str);
+            return isNaN(num) ? 0 : Math.round(num * multiplicador);
+        }
+
+        function formatearNumero(num) {
+            if (num >= 1000000000000000) return (num / 1000000000000000).toFixed(1).replace('.0', '') + 'Q';
+            if (num >= 1000000000000) return (num / 1000000000000).toFixed(1).replace('.0', '') + 'T';
+            if (num >= 1000000000) return (num / 1000000000).toFixed(1).replace('.0', '') + 'B';
+            if (num >= 1000000) return (num / 1000000).toFixed(1).replace('.0', '') + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1).replace('.0', '') + 'K';
+            return num.toString();
+        }
+
         async function cargarDesdeGitHub() {
             try {
                 const url = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/data.json`;
@@ -140,16 +141,16 @@
                         <input type="text" value="${fruta.name}" onchange="actualizar(${index}, 'name', this.value)" placeholder="Ej: Dragon East">
                     </div>
                     <div class="campo">
-                        <label>Valor (Número):</label>
-                        <input type="number" value="${fruta.value}" onchange="actualizar(${index}, 'value', this.value)" placeholder="Ej: 3000000000">
+                        <label>Valor (Ej: 2.4B, 150M, 1.5T):</label>
+                        <input type="text" value="${formatearNumero(fruta.value)}" onchange="actualizar(${index}, 'value', this.value)" placeholder="Ej: 2.4B">
                     </div>
                     <div class="campo">
                         <label>Demanda:</label>
                         <input type="text" value="${fruta.demand}" onchange="actualizar(${index}, 'demand', this.value)" placeholder="Ej: 10/10">
                     </div>
                     <div class="campo">
-                        <label>Beli (0 si no aplica):</label>
-                        <input type="number" value="${fruta.beli}" onchange="actualizar(${index}, 'beli', this.value)" placeholder="Ej: 15000000">
+                        <label>Beli (Ej: 15M):</label>
+                        <input type="text" value="${formatearNumero(fruta.beli)}" onchange="actualizar(${index}, 'beli', this.value)" placeholder="Ej: 15M">
                     </div>
                     <div class="campo">
                         <label>URL de la Imagen:</label>
@@ -162,7 +163,11 @@
         }
 
         function actualizar(index, campo, valor) {
-            frutas[index][campo] = (campo === 'value' || campo === 'beli') ? parseInt(valor) || 0 : valor;
+            if (campo === 'value' || campo === 'beli') {
+                frutas[index][campo] = parsearNumero(valor);
+            } else {
+                frutas[index][campo] = valor;
+            }
         }
 
         function agregarFila() {
