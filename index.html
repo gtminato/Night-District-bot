@@ -119,11 +119,9 @@
         let pestanaActual = 'todos';
 
         // ==========================================
-        // CONFIGURACIÓN DE DISCORD
+        // CONFIGURACIÓN
         // ==========================================
-        const WEBHOOK_URL = "https://discord.com/api/webhooks/1577022333388849203/xFZ3fo9G9iA1yF7jxzBJoLaKLLS9TSHkHleJl2SSYshSLPBhW0LH_-cdF0rWN_oSfaIO";
-        
-        // IMAGEN DIVISORIA (REQUEST / OFFER)
+        const RENDER_URL = "https://night-district-bot.onrender.com"; 
         const IMAGEN_SEPARADORA = "https://i.imgur.com/bMmvyz8.png";
         // ==========================================
 
@@ -266,14 +264,11 @@
                 alert("Debes seleccionar al menos una fruta de cada lado antes de publicar.");
                 return;
             }
-            const usuario = prompt("Escribe tu @ de Discord (ej: @TuNombre):");
+            const usuario = prompt("Escribe tu nombre de usuario de Discord (sin el @):");
             if (!usuario) return;
             enviarADiscord(usuario);
         }
 
-        // ==========================================
-        // ENVIAR A DISCORD (ARREGLADO CON MARKDOWN)
-        // ==========================================
         async function enviarADiscord(usuario) {
             const misFrutas = tradeState.yo.filter(f => f !== null);
             const susFrutas = tradeState.tu.filter(f => f !== null);
@@ -285,68 +280,47 @@
             const mayor = Math.max(totalYo, totalTu);
             const porc = (dif / mayor) * 100;
             let resultadoTexto = "";
+            let color = 0;
             
-            if (porc <= 40) resultadoTexto = "**[ JUSTO ]**";
-            else if (totalYo > totalTu) resultadoTexto = "**[ WIN ]**";
-            else resultadoTexto = "**[ LOSE ]**";
+            if (porc <= 40) { resultadoTexto = "**[ JUSTO ]**"; color = 16776960; }
+            else if (totalYo > totalTu) { resultadoTexto = "**[ WIN ]**"; color = 65280; }
+            else { resultadoTexto = "**[ LOSE ]**"; color = 16711680; }
 
-            // MENSAJE 1: El Embed con los cálculos
             const textoOfrece = misFrutas.map(f => `**${f.name}** (${formatearNumero(f.value)})`).join(', ');
             const textoBusca = susFrutas.map(f => `**${f.name}** (${formatearNumero(f.value)})`).join(', ');
+            const imgPrincipal = susFrutas[0]?.image || misFrutas[0]?.image;
 
-            const mensaje1 = {
-                content: `¡Nuevo tradeo propuesto por ${usuario}! Si te interesa, haz clic en su nombre arriba para enviarle un MD.`,
-                embeds: [{
+            const datos = {
+                usuario: usuario,
+                embed: {
                     title: `Tradeo de ${usuario}`,
-                    color: porc <= 40 ? 16776960 : (totalYo > totalTu ? 65280 : 16711680),
+                    color: color,
                     fields: [
-                        { name: "-> Ofrece", value: textoOfrece, inline: false },
-                        { name: "-> Busca", value: textoBusca, inline: false },
-                        { name: "Resultado", value: `${resultadoTexto} - Diferencia: ${porc.toFixed(1)}%`, inline: false }
+                        { name: "-> Ofrece", value: textoOfrece },
+                        { name: "-> Busca", value: textoBusca },
+                        { name: "Resultado", value: `${resultadoTexto} - Diferencia: ${porc.toFixed(1)}%` }
                     ],
-                    footer: { text: "Night District - Cálculo Automático" }
-                }]
+                    footer: "Night District - Cálculo Automático"
+                },
+                imagen: imgPrincipal
             };
 
-            // MENSAJE 2: Fotos usando formato de imagen de Discord ![](URL)
-            // Esto oculta el texto del link y junta las imágenes para que se vean en cuadrícula
-            const fotosOfrece = misFrutas.map(f => `![](${f.image})`).join(' ');
-            const fotosBusca = susFrutas.map(f => `![](${f.image})`).join(' ');
-
-            let fotosMensaje = "";
-            if (fotosOfrece) fotosMensaje += fotosOfrece + "\n\n";
-            
-            if (IMAGEN_SEPARADORA) {
-                // Aquí metemos la imagen separadora con el mismo truco para que no se vea el link
-                fotosMensaje += `![](${IMAGEN_SEPARADORA})` + "\n\n";
-            }
-
-            if (fotosBusca) fotosMensaje += fotosBusca;
-
-            const mensaje2 = { content: fotosMensaje };
-
             try {
-                // Enviamos el mensaje 1
-                await fetch(WEBHOOK_URL, {
+                alert("Publicando y buscando usuario...");
+                const respuesta = await fetch(`${RENDER_URL}/api/trade`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(mensaje1)
+                    body: JSON.stringify(datos)
                 });
 
-                // Enviamos el mensaje 2
-                if (fotosMensaje !== "") {
-                    const res2 = await fetch(WEBHOOK_URL, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify(mensaje2)
-                    });
-                    
-                    if (res2.ok) alert("¡Tradeo publicado con éxito!");
-                    else alert("Error al publicar las imágenes.");
+                if (respuesta.ok) {
+                    alert("¡Tradeo publicado en Discord con mención real!");
+                } else {
+                    alert("Error del bot. Revisa que Render esté encendido y el ID del canal sea correcto.");
                 }
             } catch (error) {
                 console.error(error);
-                alert("Error de conexión al enviar a Discord.");
+                alert("Error de conexión con el bot en Render.");
             }
         }
 
