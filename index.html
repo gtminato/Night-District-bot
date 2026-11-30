@@ -106,7 +106,8 @@
             <div class="modal-grid" id="grid-modal"></div>
         </div>
     </div>
-        <div class="bottom-bar">
+
+    <div class="bottom-bar">
         <button class="btn btn-reset" onclick="reiniciar()">RESET</button>
         <button class="btn btn-discord" onclick="abrirDiscord()">Publicar en Discord</button>
     </div>
@@ -118,7 +119,7 @@
         let pestanaActual = 'todos';
 
         const RENDER_URL = "https://night-district-bot.onrender.com"; 
-        const IMAGEN_SEPARADORA = "https://i.imgur.com/bMmvyz8.png";
+        const IMAGEN_SEPARADORA = "https://emoji.discadia.com/emojis/5dd76d1e-0fa5-41de-9c12-2ebeaaccb1af.jpg";
 
         fetch('data.json')
             .then(res => res.json())
@@ -263,8 +264,7 @@
             if (!usuario) return;
             enviarADiscord(usuario);
         }
-
-        async function enviarADiscord(usuario) {
+                async function enviarADiscord(usuario) {
             const misFrutas = tradeState.yo.filter(f => f !== null);
             const susFrutas = tradeState.tu.filter(f => f !== null);
             
@@ -289,16 +289,18 @@
                 const ctx = canvas.getContext('2d');
                 
                 const size = 80; 
-                const padding = 10; 
+                const padding = 15; 
                 const maxCols = 3; 
+                
+                const sepAncho = 150;
+                const sepAlto = 60;
                 
                 const filasYo = Math.max(1, Math.ceil(misFrutas.length / maxCols));
                 const filasTu = Math.max(1, Math.ceil(susFrutas.length / maxCols));
                 
                 const ancho = (maxCols * size) + (padding * (maxCols + 1));
-                
                 const altoYo = filasYo * (size + padding) + padding;
-                const altoSep = 60;
+                const altoSep = sepAlto + padding; 
                 const altoTu = filasTu * (size + padding) + padding;
                 
                 canvas.width = ancho;
@@ -318,7 +320,8 @@
                 let cargas = [];
                 misFrutas.forEach(f => cargas.push(cargarImg(f.image)));
                 susFrutas.forEach(f => cargas.push(cargarImg(f.image)));
-                cargas.push(cargarImg(IMAGEN_SEPARADORA));
+                
+                const imgSeparadora = await cargarImg(IMAGEN_SEPARADORA);
                 
                 const imgs = await Promise.all(cargas);
                 let idx = 0;
@@ -334,13 +337,10 @@
                     }
                 });
                 
-                const imgSep = imgs[idx++];
-                if (imgSep) {
-                    const sepAncho = 100; 
-                    const sepAlto = (imgSep.height / imgSep.width) * sepAncho;
+                if (imgSeparadora) {
                     const xSep = (canvas.width - sepAncho) / 2;
-                    const ySep = altoYo + (altoSep - sepAlto) / 2;
-                    ctx.drawImage(imgSep, xSep, ySep, sepAncho, sepAlto);
+                    const ySep = altoYo + (padding / 2);
+                    ctx.drawImage(imgSeparadora, xSep, ySep, sepAncho, sepAlto);
                 }
                 
                 susFrutas.forEach((f, i) => {
@@ -371,7 +371,7 @@
                     imagen_collage: base64Image 
                 };
 
-                alert("Generando collage...");
+                alert("Publicando en Discord...");
                 
                 const respuesta = await fetch(`${RENDER_URL}/api/trade`, {
                     method: "POST",
