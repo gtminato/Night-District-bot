@@ -2,222 +2,321 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Valores Blox Fruits - Night District</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Night District - Tradeos</title>
     <style>
-        body { background-color: #1e1f22; color: white; font-family: Arial, sans-serif; padding: 20px; margin: 0; }
-        h1 { text-align: center; color: #5865F2; font-size: 24px; }
-        .buscador { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 8px; border: none; background-color: #2b2d31; color: white; font-size: 16px; box-sizing: border-box; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 20px;}
-        .card { background-color: #2b2d31; border-radius: 10px; padding: 10px; text-align: center; }
-        .card img { width: 70px; height: 70px; object-fit: contain; }
-        .card h3 { margin: 10px 0 5px 0; font-size: 13px; }
-        .value { color: #00ff00; font-weight: bold; font-size: 14px; }
-        .demand { color: #ffaa00; font-size: 12px; }
-        .beli { color: #aaaaaa; font-size: 11px; }
-        .calc-container { background-color: #2b2d31; padding: 15px; border-radius: 10px; display: flex; flex-direction: column; gap: 10px; }
-        select, button { padding: 10px; border-radius: 5px; border: none; font-size: 14px; box-sizing: border-box; }
-        button { background-color: #5865F2; color: white; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; }
-        #resultado { text-align: center; font-size: 18px; font-weight: bold; margin-top: 10px; }
-        .trade-select { width: 100%; margin-bottom: 5px; background-color: #1e1f22; color: white; padding: 8px; border-radius: 5px; }
+        /* Estilos generales y colores de la app */
+        body { background-color: #0b0c10; color: white; font-family: Arial, sans-serif; margin: 0; padding-bottom: 80px; }
+        h1 { text-align: center; color: #fff; font-size: 20px; margin: 15px 0; }
+        
+        /* Pestañas superiores */
+        .tabs { display: flex; justify-content: center; background-color: #2b2d31; width: 90%; margin: 0 auto; border-radius: 20px; padding: 5px; }
+        .tab { flex: 1; text-align: center; padding: 10px; border-radius: 15px; font-weight: bold; cursor: pointer; color: #aaa; }
+        .tab.active { background-color: #fff; color: #5865F2; }
+
+        /* Panel de intercambio (Verde y Rojo) */
+        .trade-panel { display: flex; gap: 10px; padding: 15px; }
+        .side { flex: 1; border-radius: 15px; padding: 10px; text-align: center; }
+        .side.you { background-color: #2e8b57; }
+        .side.them { background-color: #c0392b; }
+        .side h2 { margin: 0 0 10px 0; font-size: 18px; }
+        .side p { margin: 5px 0; font-size: 14px; font-weight: bold; }
+        
+        .result-bar { text-align: center; font-size: 18px; font-weight: bold; margin: 10px 0; }
+        
+        /* Cuadrículas de 4 espacios */
+        .slots-container { display: flex; gap: 10px; padding: 0 15px; }
+        .slots { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; background-color: #1e232d; border-radius: 10px; padding: 5px; }
+        .slot { background-color: #2b3341; border-radius: 8px; height: 70px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+        .slot img { width: 50px; height: 50px; object-fit: contain; }
+        .slot .plus { font-size: 30px; color: #fff; }
+        .slot .remove { position: absolute; top: 2px; right: 2px; background: red; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+
+        /* Ventana flotante de selección */
+        #modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 100; flex-direction: column; justify-content: flex-end; }
+        .modal-content { background-color: #1e232d; border-radius: 20px 20px 0 0; height: 80%; display: flex; flex-direction: column; }
+        .modal-header { display: flex; padding: 15px; gap: 10px; }
+        .modal-header input { flex: 1; padding: 12px; border-radius: 8px; border: none; background: #fff; color: #000; font-size: 16px; }
+        .modal-header button { padding: 0 20px; background: #ff4c4c; color: white; border: none; border-radius: 8px; font-weight: bold; }
+        .modal-tabs { display: flex; gap: 10px; padding: 0 15px 10px 15px; }
+        .modal-tabs div { flex: 1; text-align: center; padding: 8px; background: #2b3341; border-radius: 8px; font-size: 14px; font-weight: bold; }
+        .modal-tabs div.active { background: #5865F2; }
+        .modal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
+        
+        /* Tarjetas de frutas */
+        .fruit-card { background-color: #2b3341; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; border: 2px solid transparent; position: relative; }
+        .fruit-card.perm { background-color: #e6b800; color: #000; border-color: #fff; } /* Amarillo para permanentes */
+        .fruit-card img { width: 50px; height: 50px; object-fit: contain; }
+        .fruit-card h4 { margin: 5px 0; font-size: 12px; }
+        .fruit-card span { font-size: 14px; font-weight: bold; display: block; }
+        .fruit-card .demand { position: absolute; top: 5px; left: 5px; font-size: 10px; background: rgba(0,0,0,0.5); padding: 2px 5px; border-radius: 5px; color: white;}
+
+        /* Botones inferiores */
+        .bottom-bar { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; background: #1e232d; padding: 10px; box-sizing: border-box; gap: 10px; z-index: 50;}
+        .btn { flex: 1; padding: 15px; border: none; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; color: white; }
+        .btn-discord { background-color: #5865F2; }
+        .btn-reset { background-color: #ff4c4c; flex: 0.5; }
     </style>
 </head>
 <body>
 
-    <h1>Night District - Valores</h1>
-
-    <div class="calc-container">
-        <h3 style="margin: 0; text-align: center;">Calculadora de Tradeos</h3>
-        <div style="display: flex; gap: 10px;">
-            <div style="flex: 1;">
-                <h4 style="text-align: center; font-size: 14px;">Tú Ofreces</h4>
-                <select id="ofrezco1" class="trade-select"></select>
-                <select id="ofrezco2" class="trade-select"></select>
-                <select id="ofrezco3" class="trade-select"></select>
-                <select id="ofrezco4" class="trade-select"></select>
-            </div>
-            <div style="flex: 1;">
-                <h4 style="text-align: center; font-size: 14px;">Tú Buscas</h4>
-                <select id="busco1" class="trade-select"></select>
-                <select id="busco2" class="trade-select"></select>
-                <select id="busco3" class="trade-select"></select>
-                <select id="busco4" class="trade-select"></select>
-            </div>
-        </div>
-        <button onclick="calcularTrade()">Calcular Tradeo</button>
-        <div id="resultado"></div>
+    <h1>Night District - Tradeos</h1>
+    
+    <div class="tabs">
+        <div class="tab active">Calculadora</div>
+        <div class="tab" onclick="window.location.href='index.html?view=valores'">Valores</div>
     </div>
 
-    <input type="text" id="search" class="buscador" placeholder="Buscar fruta..." style="margin-top: 20px;">
-    <div class="grid" id="fruit-grid"></div>
-
-    <!-- Formulario de Propuestas de Tradeo Visual -->
-    <div class="calc-container" style="margin-top: 20px; border: 1px solid #5865F2;">
-        <h3 style="margin: 0; text-align: center; color: #5865F2;">Publicar Tradeo en Discord</h3>
-        <p style="font-size: 12px; text-align: center; color: #aaa;">Selecciona tus frutas y se enviarán al canal #trades.</p>
-        
-        <input type="text" id="autor" class="trade-select" placeholder="Tu usuario de Discord (ej: @TuNombre)">
-        
-        <div style="display: flex; gap: 10px; margin-top: 5px;">
-            <div style="flex: 1;">
-                <h4 style="text-align: center; font-size: 12px; margin: 5px 0;">Ofreces</h4>
-                <select id="pub-ofrezco1" class="trade-select"></select>
-                <select id="pub-ofrezco2" class="trade-select"></select>
-                <select id="pub-ofrezco3" class="trade-select"></select>
-                <select id="pub-ofrezco4" class="trade-select"></select>
-            </div>
-            <div style="flex: 1;">
-                <h4 style="text-align: center; font-size: 12px; margin: 5px 0;">Buscas</h4>
-                <select id="pub-busco1" class="trade-select"></select>
-                <select id="pub-busco2" class="trade-select"></select>
-                <select id="pub-busco3" class="trade-select"></select>
-                <select id="pub-busco4" class="trade-select"></select>
-            </div>
+    <!-- Panel Verde / Rojo -->
+    <div class="trade-panel">
+        <div class="side you">
+            <h2>YO</h2>
+            <p>Valor: <span id="val-yo">0</span></p>
+            <p>Precio: <span id="beli-yo">$0</span></p>
+            <p>Demanda: <span id="dem-yo">0/10</span></p>
         </div>
-
-        <div style="display: flex; gap: 10px; margin-top: 10px;">
-            <label style="flex: 1; font-size: 12px; display: flex; align-items: center; gap: 5px;">
-                <input type="checkbox" id="chk-add"> Pide más (+)
-            </label>
-            <label style="flex: 1; font-size: 12px; display: flex; align-items: center; gap: 5px;">
-                <input type="checkbox" id="chk-pregunta"> Acepta ofertas (?)
-            </label>
+        <div class="side them">
+            <h2>TÚ</h2>
+            <p>Valor: <span id="val-tu">0</span></p>
+            <p>Precio: <span id="beli-tu">$0</span></p>
+            <p>Demanda: <span id="dem-tu">0/10</span></p>
         </div>
+    </div>
 
-        <button onclick="enviarADiscord()" style="background-color: #5865F2; margin-top: 15px;">Publicar en #trades</button>
+    <div class="result-bar" id="resultado">Ganancia: $0 (0%)</div>
+
+    <!-- Espacios para frutas -->
+    <div class="slots-container">
+        <div class="slots" id="slots-yo">
+            <div class="slot" onclick="abrirModal('yo', 0)"><span class="plus">+</span></div>
+            <div class="slot" onclick="abrirModal('yo', 1)"><span class="plus">+</span></div>
+            <div class="slot" onclick="abrirModal('yo', 2)"><span class="plus">+</span></div>
+            <div class="slot" onclick="abrirModal('yo', 3)"><span class="plus">+</span></div>
+        </div>
+        <div class="slots" id="slots-tu">
+            <div class="slot" onclick="abrirModal('tu', 0)"><span class="plus">+</span></div>
+            <div class="slot" onclick="abrirModal('tu', 1)"><span class="plus">+</span></div>
+            <div class="slot" onclick="abrirModal('tu', 2)"><span class="plus">+</span></div>
+            <div class="slot" onclick="abrirModal('tu', 3)"><span class="plus">+</span></div>
+        </div>
+    </div>
+
+    <!-- Ventana Modal para buscar frutas -->
+    <div id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <input type="text" id="buscador-modal" placeholder="Buscar fruta..." oninput="filtrarModal()">
+                <button onclick="cerrarModal()">CERRAR</button>
+            </div>
+            <div class="modal-tabs">
+                <div onclick="cambiarPestana('recientes')">Recientes</div>
+                <div onclick="cambiarPestana('mios')">Mis objetos</div>
+                <div class="active" onclick="cambiarPestana('todos')">Todos</div>
+            </div>
+            <div class="modal-grid" id="grid-modal"></div>
+        </div>
+    </div>
+
+    <!-- Botones de acción -->
+    <div class="bottom-bar">
+        <button class="btn btn-reset" onclick="reiniciar()">RESET</button>
+        <button class="btn btn-discord" onclick="abrirDiscord()">Publicar en Discord</button>
     </div>
 
     <script>
         let fruitsData = [];
+        let tradeState = {
+            yo: [null, null, null, null],
+            tu: [null, null, null, null]
+        };
+        let currentSlot = { side: null, index: null };
+        let pestanaActual = 'todos';
 
-        // Aquí carga automáticamente el data.json de tu repositorio
+        // Cargar los datos desde el archivo data.json
         fetch('data.json')
             .then(res => res.json())
             .then(data => {
                 fruitsData = data;
-                renderFruits(fruitsData);
-                populateSelects(fruitsData);
+                renderizarModal(fruitsData);
             })
-            .catch(err => console.log("Error cargando data.json (Es normal si aún no has creado la primera fruta en el panel admin)", err));
+            .catch(err => console.log("Error cargando data.json", err));
 
-        function renderFruits(fruits) {
-            const grid = document.getElementById('fruit-grid');
+        function abrirModal(side, index) {
+            currentSlot = { side, index };
+            document.getElementById('modal').style.display = 'flex';
+            document.getElementById('buscador-modal').value = '';
+            filtrarModal();
+        }
+
+        function cerrarModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        function cambiarPestana(pestana) {
+            pestanaActual = pestana;
+            document.querySelectorAll('.modal-tabs div').forEach(d => d.classList.remove('active'));
+            event.target.classList.add('active');
+            filtrarModal();
+        }
+
+        function filtrarModal() {
+            let filtrados = fruitsData;
+            
+            if (pestanaActual === 'mios') {
+                filtrados = []; 
+            } else if (pestanaActual === 'recientes') {
+                filtrados = fruitsData.slice(0, 6);
+            }
+
+            const texto = document.getElementById('buscador-modal').value.toLowerCase();
+            filtrados = filtrados.filter(f => f.name.toLowerCase().includes(texto));
+            
+            renderizarModal(filtrados);
+        }
+
+        function renderizarModal(fruits) {
+            const grid = document.getElementById('grid-modal');
             grid.innerHTML = '';
+            
             fruits.forEach(f => {
-                grid.innerHTML += `
-                    <div class="card">
-                        <img src="${f.image}" onerror="this.src='https://via.placeholder.com/70?text=?'">
-                        <h3>${f.name}</h3>
-                        <div class="value">${f.value.toLocaleString()} M</div>
-                        <div class="demand">Demanda: ${f.demand}</div>
-                        <div class="beli">Beli: ${f.beli.toLocaleString()}</div>
-                    </div>
+                const div = document.createElement('div');
+                // Detectar si es permanente usando el dato exacto del admin
+                const esPerm = f.type === 'permanente';
+                div.className = `fruit-card ${esPerm ? 'perm' : ''}`;
+                
+                div.innerHTML = `
+                    <div class="demand">${f.demand}</div>
+                    <img src="${f.image}" onerror="this.src='https://via.placeholder.com/50?text=?'">
+                    <h4>${f.name}</h4>
+                    <span>${formatearNumero(f.value)}</span>
                 `;
+                div.onclick = () => seleccionarFruta(f);
+                grid.appendChild(div);
             });
         }
 
-        function populateSelects(fruits) {
-            // Llenar calculadora de arriba
-            document.querySelectorAll('.trade-select').forEach(select => {
-                if(!select.id.startsWith('pub-') && !select.id.startsWith('autor')) {
-                    select.innerHTML = '<option value="0">-- Ninguno --</option>';
-                    fruits.forEach(f => {
-                        select.innerHTML += `<option value="${f.value}">${f.name} (${f.value.toLocaleString()} M)</option>`;
-                    });
-                }
-            });
-
-            // Llenar formulario de publicar
-            const selectsPublicar = ['pub-ofrezco1','pub-ofrezco2','pub-ofrezco3','pub-ofrezco4','pub-busco1','pub-busco2','pub-busco3','pub-busco4'];
-            selectsPublicar.forEach(id => {
-                const select = document.getElementById(id);
-                if (select) {
-                    select.innerHTML = '<option value="0">-- Ninguno --</option>';
-                    fruits.forEach(f => {
-                        select.innerHTML += `<option value="${f.name}" data-img="${f.image}">${f.name}</option>`;
-                    });
-                }
-            });
-        }
-
-        function calcularTrade() {
-            const ofrezco = [1,2,3,4].map(i => parseInt(document.getElementById('ofrezco' + i).value));
-            const busco = [1,2,3,4].map(i => parseInt(document.getElementById('busco' + i).value));
-            const totalOfrezco = ofrezco.reduce((a, b) => a + b, 0);
-            const totalBusco = busco.reduce((a, b) => a + b, 0);
-            const resultado = document.getElementById('resultado');
-
-            if (totalOfrezco === 0 || totalBusco === 0) {
-                resultado.innerHTML = "<span style='color: gray;'>Selecciona al menos una fruta de cada lado.</span>";
-                return;
+        function seleccionarFruta(fruta) {
+            if (currentSlot.side !== null) {
+                tradeState[currentSlot.side][currentSlot.index] = fruta;
+                actualizarInterfaz();
+                cerrarModal();
             }
+        }
 
-            const diferencia = Math.abs(totalOfrezco - totalBusco);
-            const mayor = Math.max(totalOfrezco, totalBusco);
-            const porcentaje = (diferencia / mayor) * 100;
-            let mensaje = `<div style="font-size: 14px; margin-bottom: 5px;">Total: ${totalOfrezco.toLocaleString()} vs ${totalBusco.toLocaleString()}</div>`;
+        function actualizarInterfaz() {
+            ['yo', 'tu'].forEach(side => {
+                const container = document.getElementById(`slots-${side}`);
+                container.innerHTML = '';
+                
+                tradeState[side].forEach((fruta, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'slot';
+                    if (fruta) {
+                        div.innerHTML = `
+                            <div class="remove" onclick="event.stopPropagation(); removerFruta('${side}', ${index})">X</div>
+                            <img src="${fruta.image}">
+                        `;
+                        div.onclick = () => abrirModal(side, index);
+                    } else {
+                        div.innerHTML = '<span class="plus">+</span>';
+                        div.onclick = () => abrirModal(side, index);
+                    }
+                    container.appendChild(div);
+                });
+            });
 
-            if (porcentaje <= 40) {
-                mensaje += `<div style="color: #ffcc00; font-size: 20px; font-weight: bold;">[ JUSTO ]</div>`;
-            } else if (totalOfrezco > totalBusco) {
-                mensaje += `<div style="color: #00ff00; font-size: 20px; font-weight: bold;">[ WIN ]</div>`;
+            let totalYo = { value: 0, beli: 0, demand: 0, count: 0 };
+            let totalTu = { value: 0, beli: 0, demand: 0, count: 0 };
+
+            tradeState.yo.forEach(f => { if (f) { totalYo.value += f.value; totalYo.beli += f.beli; totalYo.demand += parseInt(f.demand) || 0; totalYo.count++; } });
+            tradeState.tu.forEach(f => { if (f) { totalTu.value += f.value; totalTu.beli += f.beli; totalTu.demand += parseInt(f.demand) || 0; totalTu.count++; } });
+
+            document.getElementById('val-yo').innerText = formatearNumero(totalYo.value);
+            document.getElementById('beli-yo').innerText = '$' + formatearNumero(totalYo.beli);
+            document.getElementById('dem-yo').innerText = totalYo.count > 0 ? (totalYo.demand / totalYo.count).toFixed(1) + '/10' : '0/10';
+
+            document.getElementById('val-tu').innerText = formatearNumero(totalTu.value);
+            document.getElementById('beli-tu').innerText = '$' + formatearNumero(totalTu.beli);
+            document.getElementById('dem-tu').innerText = totalTu.count > 0 ? (totalTu.demand / totalTu.count).toFixed(1) + '/10' : '0/10';
+
+            const resBar = document.getElementById('resultado');
+            if (totalYo.value === 0 || totalTu.value === 0) {
+                resBar.innerHTML = "Selecciona frutas de ambos lados";
+                resBar.style.color = "#aaa";
             } else {
-                mensaje += `<div style="color: #ff3333; font-size: 20px; font-weight: bold;">[ LOSE ]</div>`;
+                const dif = Math.abs(totalYo.value - totalTu.value);
+                const mayor = Math.max(totalYo.value, totalTu.value);
+                const porc = (dif / mayor) * 100;
+                
+                if (porc <= 40) {
+                    resBar.innerHTML = `Justo (${porc.toFixed(1)}%)`;
+                    resBar.style.color = "#ffcc00";
+                } else if (totalYo.value > totalTu.value) {
+                    resBar.innerHTML = `Ganancia: ${formatearNumero(dif)} (${porc.toFixed(1)}%) ↓`;
+                    resBar.style.color = "#00ff00";
+                } else {
+                    resBar.innerHTML = `Pérdida: ${formatearNumero(dif)} (${porc.toFixed(1)}%) ↑`;
+                    resBar.style.color = "#ff3333";
+                }
             }
-            mensaje += `<div style="font-size: 12px; color: #aaa;">Diferencia del ${porcentaje.toFixed(1)}%</div>`;
-            resultado.innerHTML = mensaje;
         }
 
-        document.getElementById('search').addEventListener('input', (e) => {
-            const texto = e.target.value.toLowerCase();
-            renderFruits(fruitsData.filter(f => f.name.toLowerCase().includes(texto)));
-        });
+        function removerFruta(side, index) {
+            tradeState[side][index] = null;
+            actualizarInterfaz();
+        }
+
+        function reiniciar() {
+            tradeState = { yo: [null, null, null, null], tu: [null, null, null, null] };
+            actualizarInterfaz();
+        }
+
+        function formatearNumero(num) {
+            if (num >= 1000000000) return (num / 1000000000).toFixed(1).replace('.0', '') + 'B';
+            if (num >= 1000000) return (num / 1000000).toFixed(1).replace('.0', '') + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1).replace('.0', '') + 'K';
+            return num.toString();
+        }
 
         // ==========================================
-        // FUNCIÓN PARA ENVIAR A DISCORD
+        // PUBLICAR EN DISCORD CON TU WEBHOOK
         // ==========================================
-        // PEGA AQUÍ LA URL DE TU WEBHOOK DE DISCORD
-        const WEBHOOK_URL = "PEGA_AQUI_TU_URL_DEL_WEBHOOK";
+        const WEBHOOK_URL = "https://discord.com/api/webhooks/1577022333388849203/xFZ3fo9G9iA1yF7jxzBJoLaKLLS9TSHkHleJl2SSYshSLPBhW0LH_-cdF0rWN_oSfaIO";
 
-        async function enviarADiscord() {
-            const autor = document.getElementById('autor').value.trim();
-            const pideAdd = document.getElementById('chk-add').checked;
-            const aceptaOfertas = document.getElementById('chk-pregunta').checked;
-
-            if (!autor) { alert("Por favor, escribe tu usuario de Discord."); return; }
-
-            function obtenerItem(idSelect) {
-                const select = document.getElementById(idSelect);
-                if (select.value === "0") return null;
-                const nombre = select.options[select.selectedIndex].text;
-                const imagen = select.options[select.selectedIndex].getAttribute('data-img');
-                return { nombre, imagen };
-            }
-
-            const ofrezcoItems = ['pub-ofrezco1','pub-ofrezco2','pub-ofrezco3','pub-ofrezco4'].map(obtenerItem).filter(i => i !== null);
-            const buscoItems = ['pub-busco1','pub-busco2','pub-busco3','pub-busco4'].map(obtenerItem).filter(i => i !== null);
-
-            if (ofrezcoItems.length === 0 || buscoItems.length === 0) {
-                alert("Selecciona al menos una fruta en Ofreces y otra en Buscas.");
+        function abrirDiscord() {
+            const totalYo = tradeState.yo.filter(f => f !== null).length;
+            const totalTu = tradeState.tu.filter(f => f !== null).length;
+            
+            if (totalYo === 0 || totalTu === 0) {
+                alert("Debes seleccionar al menos una fruta de cada lado antes de publicar.");
                 return;
             }
 
-            let textoOfrezco = ofrezcoItems.map(i => `**${i.nombre}**`).join(', ');
-            if (pideAdd) textoOfrezco += ' + (Busca más)';
-            if (aceptaOfertas) textoOfrezco += ' ? (Acepta ofertas)';
+            const usuario = prompt("Escribe tu @ de Discord (ej: @TuNombre):");
+            if (!usuario) return;
 
-            let textoBusco = buscoItems.map(i => `**${i.nombre}**`).join(', ');
-            const imagenPrincipal = buscoItems[0].imagen || ofrezcoItems[0].imagen;
+            enviarADiscord(usuario);
+        }
+
+        async function enviarADiscord(usuario) {
+            const misFrutas = tradeState.yo.filter(f => f !== null).map(f => `**${f.name}**`).join(', ');
+            const susFrutas = tradeState.tu.filter(f => f !== null).map(f => `**${f.name}**`).join(', ');
+            const totalYo = tradeState.yo.filter(f => f !== null).reduce((a, b) => a + b.value, 0);
+            const totalTu = tradeState.tu.filter(f => f !== null).reduce((a, b) => a + b.value, 0);
+            
+            const imgPrincipal = tradeState.tu.find(f => f !== null)?.image || tradeState.yo.find(f => f !== null)?.image;
 
             const mensaje = {
+                content: `¡Nuevo tradeo propuesto por ${usuario}! Si te interesa, haz clic en su nombre arriba para enviarle un MD (Mensaje Directo).`,
                 embeds: [{
-                    title: `Tradeo propuesto por ${autor}`,
+                    title: `Tradeo de ${usuario}`,
                     color: 5793266,
                     fields: [
-                        { name: "-> Ofrece", value: textoOfrezco, inline: false },
-                        { name: "-> Busca", value: textoBusco, inline: false }
+                        { name: "-> Ofrece (YO)", value: misFrutas, inline: false },
+                        { name: "-> Busca (TÚ)", value: susFrutas, inline: false },
+                        { name: "Valor Total", value: `${formatearNumero(totalYo)} vs ${formatearNumero(totalTu)}`, inline: false }
                     ],
-                    image: imagenPrincipal ? { url: imagenPrincipal } : undefined,
+                    image: imgPrincipal ? { url: imgPrincipal } : undefined,
                     footer: { text: "Enviado desde Night District" }
                 }]
             };
@@ -231,10 +330,6 @@
 
                 if (respuesta.ok) {
                     alert("¡Tradeo publicado en Discord con éxito!");
-                    document.getElementById('autor').value = '';
-                    document.getElementById('chk-add').checked = false;
-                    document.getElementById('chk-pregunta').checked = false;
-                    document.querySelectorAll('.trade-select').forEach(s => s.value = "0");
                 } else {
                     alert("Error al publicar. Revisa la URL del Webhook.");
                 }
@@ -243,6 +338,8 @@
                 alert("Error de conexión al enviar a Discord.");
             }
         }
+
+        actualizarInterfaz();
     </script>
 </body>
 </html>
