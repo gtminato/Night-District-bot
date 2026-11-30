@@ -8,7 +8,7 @@
         body { background-color: #1e1f22; color: white; font-family: Arial, sans-serif; padding: 15px; margin: 0; }
         h2 { text-align: center; color: #5865F2; }
         
-        /* Diseño de la tarjeta de cada fruta */
+        /* Tarjeta separada para cada fruta */
         .tarjeta { 
             background-color: #2b2d31; 
             border-radius: 10px; 
@@ -19,15 +19,16 @@
         .campo { 
             display: flex; 
             flex-direction: column; 
-            margin-bottom: 10px; 
+            margin-bottom: 12px; 
         }
         .campo label { 
-            font-size: 12px; 
+            font-size: 13px; 
             color: #aaa; 
-            margin-bottom: 3px; 
+            margin-bottom: 5px; 
+            font-weight: bold;
         }
         .campo input { 
-            padding: 10px; 
+            padding: 12px; 
             border-radius: 5px; 
             border: none; 
             background-color: #1e1f22; 
@@ -35,15 +36,15 @@
             font-size: 14px; 
         }
         
-        /* Botones - Todos en Morado/Azul */
-        .btn-borrar { background: #da373c; color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 14px;}
-        .btn-add { background: #5865F2; color: white; border: none; padding: 15px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 20px; font-size: 16px; }
+        /* Botones morados y rojos */
+        .btn-borrar { background: #da373c; color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 5px; font-size: 14px;}
+        .btn-add { background: #5865F2; color: white; border: none; padding: 15px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 16px; }
         .btn-save { background: #5865F2; color: white; border: none; padding: 15px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 16px; }
         .btn-logout { background: #da373c; color: white; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 30px; font-size: 14px; }
         
         /* Login */
         #login-screen { text-align: center; margin-top: 50px; }
-        #login-screen input { padding: 10px; width: 80%; border-radius: 5px; border: none; margin-bottom: 10px; }
+        #login-screen input { padding: 12px; width: 80%; border-radius: 5px; border: none; margin-bottom: 10px; background: #2b2d31; color: white;}
     </style>
 </head>
 <body>
@@ -135,7 +136,7 @@
                 div.className = 'tarjeta';
                 div.innerHTML = `
                     <div class="campo">
-                        <label>Nombre de la fruta/skin:</label>
+                        <label>Nombre:</label>
                         <input type="text" value="${fruta.name}" onchange="actualizar(${index}, 'name', this.value)" placeholder="Ej: Dragon East">
                     </div>
                     <div class="campo">
@@ -147,7 +148,7 @@
                         <input type="text" value="${fruta.demand}" onchange="actualizar(${index}, 'demand', this.value)" placeholder="Ej: 10/10">
                     </div>
                     <div class="campo">
-                        <label>Precio en Beli (0 si no aplica):</label>
+                        <label>Beli (0 si no aplica):</label>
                         <input type="number" value="${fruta.beli}" onchange="actualizar(${index}, 'beli', this.value)" placeholder="Ej: 15000000">
                     </div>
                     <div class="campo">
