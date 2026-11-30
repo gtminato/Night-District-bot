@@ -4,35 +4,69 @@ from discord.ext import commands, tasks
 import aiohttp
 import json
 import os
-from flask import Flask
+from flask import Flask, request, jsonify
 from threading import Thread
 
-# ==========================================
-# CONFIGURACIÓN
-# ==========================================
 TOKEN = os.getenv("DISCORD_TOKEN") 
-# ¡ENLACE YA CONFIGURADO CON TU REPOSITORIO!
 API_URL = "https://gtminato.github.io/Night-District-bot/data.json"
 
-# Datos de respaldo por si GitHub falla
+# ⚠️ CAMBIA ESTO POR EL ID DE TU CANAL DE TRADES (Activa modo desarrollador en Discord, clic derecho al canal > Copiar ID)
+ID_CANAL_TRADES = 123456789012345678 
+
 FALLBACK_VALUES = {
     "Dragon East": {"value": 3000000000, "demand": "10/10", "beli": 15000000, "image": ""},
     "Kitsune": {"value": 2800000000, "demand": "10/10", "beli": 8000000, "image": ""},
     "Leopard": {"value": 1500000000, "demand": "9/10", "beli": 5000000, "image": ""}
 }
-
 CACHED_VALUES = {}
 LAST_UPDATE = None
 IS_UPDATING = False
 
 # ==========================================
-# SERVIDOR WEB (Para que Render no apague el bot)
+# SERVIDOR WEB (Render y conexión con la página)
 # ==========================================
 app = Flask('')
 
 @app.route('/')
 def home():
     return "Bot activo"
+
+# RUTA PARA RECIBIR EL TRADEO DE LA PÁGINA WEB
+@app.route('/api/trade', methods=['POST'])
+def recibir_trade():
+    data = request.json
+    usuario_nombre = data.get('usuario', '').strip()
+    embed_data = data.get('embed', {})
+    imagen_url = data.get('imagen', '')
+
+    canal = bot.get_channel(ID_CANAL_TRADES)
+    if not canal:
+        return jsonify({"error": "Canal no encontrado. Revisa el ID en el bot.py"}), 404
+
+    # Buscamos al usuario en el servidor de Discord (sin importar mayúsculas/minúsculas)
+    miembro = discord.utils.find(lambda m: m.name.lower() == usuario_nombre.lower(), canal.guild.members)
+    
+    if miembro:
+        mencion = miembro.mention # Esto genera la mención morada real
+    else:
+        mencion = f"**{usuario_nombre}**" # Si no lo encuentra, lo deja como texto
+
+    # Armamos el Embed que se verá en Discord
+    embed = discord.Embed(title=embed_data['title'], color=embed_data['color'])
+    for field in embed_data['fields']:
+        embed.add_field(name=field['name'], value=field['value'], inline=False)
+    if imagen_url:
+        embed.set_image(url=imagen_url)
+    embed.set_footer(text=embed_data['footer'])
+
+    # El bot manda el mensaje al canal de forma asíncrona
+    import asyncio
+    asyncio.run_coroutine_threadsafe(
+        canal.send(content=f"¡Nuevo tradeo propuesto por {mencion}!", embed=embed),
+        bot.loop
+    )
+
+    return jsonify({"success": True}), 200
 
 def run_flask():
     port = int(os.getenv("PORT", 8080))
@@ -49,10 +83,8 @@ class MyBot(commands.Bot):
     def __init__(self):
         intents = discord.Intents.default()
         super().__init__(command_prefix="!", intents=intents)
-
     async def setup_hook(self):
         await self.tree.sync()
-        print("Comandos sincronizados.")
 
 bot = MyBot()
 
@@ -68,12 +100,8 @@ async def update_values():
                     data = await resp.json()
                     CACHED_VALUES = {item["name"]: item for item in data}
                     LAST_UPDATE = discord.utils.utcnow()
-                    print("Datos actualizados desde GitHub.")
-                else:
-                    CACHED_VALUES = FALLBACK_VALUES.copy()
     except Exception as e:
         print(f"Error: {e}")
-        CACHED_VALUES = FALLBACK_VALUES.copy()
     finally:
         IS_UPDATING = False
 
