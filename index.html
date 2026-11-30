@@ -119,7 +119,6 @@
         let pestanaActual = 'todos';
 
         const RENDER_URL = "https://night-district-bot.onrender.com"; 
-        const IMAGEN_SEPARADORA = "https://emoji.discadia.com/emojis/5dd76d1e-0fa5-41de-9c12-2ebeaaccb1af.jpg";
 
         fetch('data.json')
             .then(res => res.json())
@@ -264,7 +263,8 @@
             if (!usuario) return;
             enviarADiscord(usuario);
         }
-                async function enviarADiscord(usuario) {
+
+        async function enviarADiscord(usuario) {
             const misFrutas = tradeState.yo.filter(f => f !== null);
             const susFrutas = tradeState.tu.filter(f => f !== null);
             
@@ -291,8 +291,6 @@
                 const size = 80; 
                 const padding = 15; 
                 const maxCols = 3; 
-                
-                const sepAncho = 150;
                 const sepAlto = 60;
                 
                 const filasYo = Math.max(1, Math.ceil(misFrutas.length / maxCols));
@@ -321,8 +319,6 @@
                 misFrutas.forEach(f => cargas.push(cargarImg(f.image)));
                 susFrutas.forEach(f => cargas.push(cargarImg(f.image)));
                 
-                const imgSeparadora = await cargarImg(IMAGEN_SEPARADORA);
-                
                 const imgs = await Promise.all(cargas);
                 let idx = 0;
                 
@@ -337,11 +333,21 @@
                     }
                 });
                 
-                if (imgSeparadora) {
-                    const xSep = (canvas.width - sepAncho) / 2;
-                    const ySep = altoYo + (padding / 2);
-                    ctx.drawImage(imgSeparadora, xSep, ySep, sepAncho, sepAlto);
-                }
+                const ySep = altoYo + (altoSep / 2);
+                ctx.fillStyle = "#00ff00";
+                ctx.font = "bold 22px Arial";
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                ctx.fillText("OFERTA", (canvas.width / 2) - 30, ySep);
+                
+                ctx.fillStyle = "#ffffff";
+                ctx.textAlign = "center";
+                ctx.font = "bold 24px Arial";
+                ctx.fillText("⬅️   ➡️", canvas.width / 2, ySep);
+                
+                ctx.fillStyle = "#ff3333";
+                ctx.textAlign = "left";
+                ctx.fillText("BUSCA", (canvas.width / 2) + 30, ySep);
                 
                 susFrutas.forEach((f, i) => {
                     const img = imgs[idx++];
@@ -393,4 +399,4 @@
         actualizarInterfaz();
     </script>
 </body>
-</html>
+    </html>
