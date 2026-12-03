@@ -291,19 +291,24 @@
                 const size = 80; 
                 const padding = 15; 
                 const maxCols = 3; 
-                const sepAlto = 60;
+                
+                // Alturas fijas para los textos
+                const altoTexto = 30;
                 
                 const filasYo = Math.max(1, Math.ceil(misFrutas.length / maxCols));
                 const filasTu = Math.max(1, Math.ceil(susFrutas.length / maxCols));
                 
                 const ancho = (maxCols * size) + (padding * (maxCols + 1));
-                const altoYo = filasYo * (size + padding) + padding;
-                const altoSep = sepAlto + padding; 
-                const altoTu = filasTu * (size + padding) + padding;
+                
+                const altoYoFrutas = filasYo * (size + padding) + padding;
+                const altoTuFrutas = filasTu * (size + padding) + padding;
+                
+                const altoTotal = altoTexto + altoYoFrutas + altoTexto + altoTuFrutas;
                 
                 canvas.width = ancho;
-                canvas.height = altoYo + altoSep + altoTu;
+                canvas.height = altoTotal;
                 
+                // Fondo transparente
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
                 
                 const cargarImg = (url) => new Promise((res) => {
@@ -322,40 +327,42 @@
                 const imgs = await Promise.all(cargas);
                 let idx = 0;
                 
+                // --- SECCIÓN 1: OFRECE ---
+                // Texto "OFRECE" en verde
+                ctx.fillStyle = "#00ff00"; // Verde
+                ctx.font = "bold 20px Arial";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("OFRECE", canvas.width / 2, altoTexto / 2 + 5);
+                
+                // Frutas de Ofrece
                 misFrutas.forEach((f, i) => {
                     const img = imgs[idx++];
                     if (img) {
                         const col = i % maxCols; 
                         const fila = Math.floor(i / maxCols);
                         const x = padding + col * (size + padding);
-                        const y = padding + fila * (size + padding);
+                        const y = altoTexto + padding + fila * (size + padding);
                         ctx.drawImage(img, x, y, size, size); 
                     }
                 });
                 
-                const ySep = altoYo + (altoSep / 2);
-                ctx.fillStyle = "#00ff00";
-                ctx.font = "bold 22px Arial";
-                ctx.textAlign = "right";
-                ctx.textBaseline = "middle";
-                ctx.fillText("OFERTA", (canvas.width / 2) - 30, ySep);
+                // --- SECCIÓN 2: BUSCA ---
+                const yTextoBusca = altoTexto + altoYoFrutas;
                 
-                ctx.fillStyle = "#ffffff";
-                ctx.textAlign = "center";
-                ctx.font = "bold 24px Arial";
-                ctx.fillText("⬅️   ➡️", canvas.width / 2, ySep);
+                // Texto "BUSCA" en rojo
+                ctx.fillStyle = "#ff3333"; // Rojo
+                ctx.font = "bold 20px Arial";
+                ctx.fillText("BUSCA", canvas.width / 2, yTextoBusca + (altoTexto / 2) + 5);
                 
-                ctx.fillStyle = "#ff3333";
-                ctx.textAlign = "left";
-                ctx.fillText("BUSCA", (canvas.width / 2) + 30, ySep);
-                
+                // Frutas de Busca
                 susFrutas.forEach((f, i) => {
                     const img = imgs[idx++];
                     if (img) {
                         const col = i % maxCols; 
                         const fila = Math.floor(i / maxCols);
                         const x = padding + col * (size + padding);
-                        const y = altoYo + altoSep + padding + fila * (size + padding);
+                        const y = yTextoBusca + altoTexto + padding + fila * (size + padding);
                         ctx.drawImage(img, x, y, size, size);
                     }
                 });
@@ -399,4 +406,4 @@
         actualizarInterfaz();
     </script>
 </body>
-    </html>
+</html>
