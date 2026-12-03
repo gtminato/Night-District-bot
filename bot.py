@@ -96,19 +96,23 @@ async def update_values():
     
     valores_finales = {}
     
-    # --- PARTE A: Obtener datos de la API Automática ---
+    # --- PARTE A: Obtener datos de la API Automática (CORREGIDO) ---
     if NOTTE_API_KEY:
         try:
             async with aiohttp.ClientSession() as session:
+                # ⚠️ AQUÍ ESTABA EL ERROR. Ahora ambos headers usan "Bearer" y son idénticos.
                 headers = {
-                    "x-notte-api-key": NOTTE_API_KEY,
                     "Authorization": f"Bearer {NOTTE_API_KEY}",
+                    "x-notte-api-key": f"Bearer {NOTTE_API_KEY}", 
                     "Content-Type": "application/json"
                 }
                 payload = {"function_id": FUNCTION_ID, "variables": {}}
-                async with session.post(API_URL_AUTO, json=payload, headers=headers, timeout=20) as resp:
+                
+                # Notte requiere el parámetro --location (seguir redirecciones)
+                async with session.post(API_URL_AUTO, json=payload, headers=headers, timeout=30, allow_redirects=True) as resp:
                     if resp.status == 200:
                         data = await resp.json()
+                        # La API devuelve un objeto con "fruits": [...]
                         lista_frutas = data.get("fruits", [])
                         for fruta in lista_frutas:
                             nombre = fruta.get("name")
@@ -121,7 +125,7 @@ async def update_values():
                                 }
                         print(f"API Automática: {len(valores_finales)} frutas cargadas.")
                     else:
-                        print(f"Error en API Automática: {resp.status}")
+                        print(f"Error en API Automática: {resp.status} - {await resp.text()}")
         except Exception as e:
             print(f"Error conectando a la API: {e}")
 
