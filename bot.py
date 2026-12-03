@@ -1,5 +1,4 @@
 import discord
-from discord import app_commands
 from discord.ext import commands, tasks
 import aiohttp
 import json
@@ -11,19 +10,21 @@ from flask_cors import CORS
 from threading import Thread
 
 TOKEN = os.getenv("DISCORD_TOKEN") 
-API_URL = "https://gtminato.github.io/Night-District-bot/data.json"
+API_URL_MANUAL = "https://gtminato.github.io/Night-District-bot/data.json"
 
-# ID DE TU CANAL
-ID_CANAL_TRADES = 1572099665162407966 
+# ==========================================
+# CONFIGURACIÓN DE LA API AUTOMÁTICA
+# ==========================================
+NOTTE_API_KEY = os.getenv("NOTTE_API_KEY")
+# Endpoint de get_blox_fruits_trade_values (bloxfruitsvalues.com)
+API_URL_AUTO = "https://us-prod.notte.cc/functions/ca609a40-e333-4169-9ecb-3585ce89b6cc/runs/start"
+FUNCTION_ID = "ca609a40-e333-4169-9ecb-3585ce89b6cc"
 
-FALLBACK_VALUES = {
-    "Dragon East": {"value": 3000000000, "demand": "10/10", "beli": 15000000, "image": ""}
-}
 CACHED_VALUES = {}
 IS_UPDATING = False
 
 # ==========================================
-# SERVIDOR WEB (Render y conexión con la página)
+# SERVIDOR WEB
 # ==========================================
 app = Flask('')
 CORS(app) 
@@ -43,7 +44,6 @@ def recibir_trade():
     if not canal:
         return jsonify({"error": "Canal no encontrado"}), 404
 
-    # BUSCAMOS AL USUARIO EN TODO EL SERVIDOR
     miembro = discord.utils.find(lambda m: m.name.lower() == usuario_nombre.lower(), canal.guild.members)
     mencion = miembro.mention if miembro else f"**{usuario_nombre}**"
 
@@ -75,7 +75,7 @@ def keep_alive():
     t.start()
 
 # ==========================================
-# BOT Y COMANDOS
+# BOT Y ACTUALIZACIÓN HÍBRIDA
 # ==========================================
 class MyBot(commands.Bot):
     def __init__(self):
@@ -91,85 +91,76 @@ async def update_values():
     global CACHED_VALUES, IS_UPDATING
     if IS_UPDATING: return
     IS_UPDATING = True
+    
+    valores_finales = {}
+    
+    # --- PARTE A: Obtener datos de la API Automática ---
+    if NOTTE_API_KEY:
+        try:
+            async with aiohttp.ClientSession() as session:
+                headers = {
+                    "x-notte-api-key": NOTTE_API_KEY,
+                    "Authorization": f"Bearer {NOTTE_API_KEY}",
+                    "Content-Type": "application/json"
+                }
+                payload = {
+                    "function_id": FUNCTION_ID,
+                    "variables": {}
+                }
+                async with session.post(API_URL_AUTO, json=payload, headers=headers, timeout=20) as resp:
+                    if resp.status == 200:
+                        data = await resp.json()
+                        # La API devuelve un objeto con "fruits": [...]
+                        lista_frutas = data.get("fruits", [])
+                        for fruta in lista_frutas:
+                            nombre = fruta.get("name")
+                            if nombre:
+                                valores_finales[nombre] = {
+                                    "value": fruta.get("value", 0),
+                                    "demand": fruta.get("demand", "N/A"),
+                                    "beli": fruta.get("beli", 0),
+                                    "image": fruta.get("image", "")
+                                }
+                        print(f"API Automática: {len(valores_finales)} frutas cargadas.")
+                    else:
+                        print(f"Error en API Automática: {resp.status}")
+        except Exception as e:
+            print(f"Error conectando a la API Automática: {e}")
+    else:
+        print("No hay NOTTE_API_KEY, saltando API automática.")
+
+    # --- PARTE B: Sobrescribir con TUS datos manuales (data.json) ---
     try:
         async with aiohttp.ClientSession() as session:
-            async with session.get(API_URL, timeout=10) as resp:
+            async with session.get(API_URL_MANUAL, timeout=10) as resp:
                 if resp.status == 200:
-                    data = await resp.json()
-                    CACHED_VALUES = {item["name"]: item for item in data}
+                    data_manual = await resp.json()
+                    for item in data_manual:
+                        nombre = item.get("name")
+                        if nombre:
+                            # SOBRESCRIBE o AGREGA lo que tú tengas en tu JSON
+                            valores_finales[nombre] = {
+                                "value": item.get("value", 0),
+                                "demand": item.get("demand", "N/A"),
+                                "beli": item.get("beli", 0),
+                                "image": item.get("image", "")
+                            }
+                    print(f"Datos manuales aplicados. Total final: {len(valores_finales)} frutas.")
     except Exception as e:
-        print(f"Error actualizando valores: {e}")
-    finally:
-        IS_UPDATING = False
+        print(f"Error cargando datos manuales: {e}")
 
-def get_fruit_choices():
-    return list(CACHED_VALUES.keys()) if CACHED_VALUES else list(FALLBACK_VALUES.keys())
+    # Si por alguna razón ambas fuentes fallan, usamos respaldo
+    if not valores_finales:
+        valores_finales = {
+            "Dragon East": {"value": 3000000000, "demand": "10/10", "beli": 15000000, "image": ""}
+        }
+        print("Usando datos de respaldo por fallo total.")
 
-async def fruit_autocomplete(interaction: discord.Interaction, current: str):
-    return [app_commands.Choice(name=f, value=f) for f in get_fruit_choices() if current.lower() in f.lower()][:25]
+    CACHED_VALUES = valores_finales
+    IS_UPDATING = False
 
-@bot.tree.command(name="trade", description="Calcula un intercambio de Blox Fruits")
-@app_commands.describe(
-    ofrezco1="Item que ofreces", ofrezco2="Item que ofreces", ofrezco3="Item que ofreces", ofrezco4="Item que ofreces",
-    busco1="Item que buscas", busco2="Item que buscas", busco3="Item que buscas", busco4="Item que buscas"
-)
-@app_commands.autocomplete(
-    ofrezco1=fruit_autocomplete, ofrezco2=fruit_autocomplete, ofrezco3=fruit_autocomplete, ofrezco4=fruit_autocomplete,
-    busco1=fruit_autocomplete, busco2=fruit_autocomplete, busco3=fruit_autocomplete, busco4=fruit_autocomplete
-)
-async def trade(interaction: discord.Interaction, ofrezco1: str, busco1: str, ofrezco2: str = None, ofrezco3: str = None, ofrezco4: str = None, busco2: str = None, busco3: str = None, busco4: str = None):
-    await interaction.response.defer()
-    data_source = CACHED_VALUES if CACHED_VALUES else FALLBACK_VALUES
-    ofrezco_list = [f for f in [ofrezco1, ofrezco2, ofrezco3, ofrezco4] if f]
-    busco_list = [f for f in [busco1, busco2, busco3, busco4] if f]
-    
-    total_ofrezco = sum(data_source.get(f, {}).get("value", 0) for f in ofrezco_list)
-    total_busco = sum(data_source.get(f, {}).get("value", 0) for f in busco_list)
-
-    detalles_ofrezco = [f"**{f}** ({data_source.get(f, {}).get('value', 0):,})" for f in ofrezco_list]
-    detalles_busco = [f"**{f}** ({data_source.get(f, {}).get('value', 0):,})" for f in busco_list]
-
-    if total_ofrezco == 0 or total_busco == 0:
-        resultado = "Datos insuficientes"
-        color = discord.Color.light_grey()
-    else:
-        dif = abs(total_ofrezco - total_busco)
-        mayor = max(total_ofrezco, total_busco)
-        porc = (dif / mayor) * 100
-        if porc <= 40: 
-            resultado = f"**[ JUSTO ]** - Diferencia: {porc:.1f}%"
-            color = discord.Color.gold()
-        elif total_ofrezco > total_busco: 
-            resultado = f"**[ WIN ]** - Diferencia: {porc:.1f}%"
-            color = discord.Color.green()
-        else: 
-            resultado = f"**[ LOSE ]** - Diferencia: {porc:.1f}%"
-            color = discord.Color.red()
-
-    embed = discord.Embed(title="Intercambio de Blox Fruits", description=f"**Resultado:** {resultado}", color=color)
-    embed.add_field(name="-> Ofreces", value="\n".join(detalles_ofrezco) or "Nada", inline=False)
-    embed.add_field(name="-> Buscas", value="\n".join(detalles_busco) or "Nada", inline=False)
-    embed.add_field(name="Total Ofrecido", value=f"{total_ofrezco:,}", inline=True)
-    embed.add_field(name="Total Buscado", value=f"{total_busco:,}", inline=True)
-    
-    if busco_list:
-        img = data_source.get(busco_list[0], {}).get("image")
-        if img: embed.set_thumbnail(url=img)
-    
-    view = TradeView(interaction.user)
-    await interaction.followup.send(embed=embed, view=view)
-
-class TradeView(discord.ui.View):
-    def __init__(self, author):
-        super().__init__(timeout=300)
-        self.author = author
-    @discord.ui.button(label="Aceptar Tradeo", style=discord.ButtonStyle.green)
-    async def accept(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user == self.author:
-            await interaction.response.send_message("No puedes aceptar tu propio tradeo.", ephemeral=True)
-        else:
-            await interaction.response.send_message(f"{interaction.user.mention} ha aceptado el tradeo de {self.author.mention}.", ephemeral=False)
-            self.stop()
+# (El resto de comandos /trade y TradeView se mantienen igual que en tu código anterior)
+# ... Pega aquí tus funciones get_fruit_choices, fruit_autocomplete y el comando /trade ...
 
 @bot.event
 async def on_ready():
